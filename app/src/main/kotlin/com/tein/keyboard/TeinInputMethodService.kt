@@ -59,7 +59,7 @@ class TeinInputMethodService : InputMethodService(),
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
-        secureField = isPasswordInput(attribute)
+        secureField = shouldProtectInput(attribute)
         keyboardView?.setPrivacyMode(secureField)
         keyboardView?.setLayoutMode(resolveLayoutMode(attribute))
         keyboardView?.setKeyboardLayout(KeyboardPrefs.string(this, KeyboardPrefs.LAYOUT, "QWERTY"))
@@ -70,7 +70,7 @@ class TeinInputMethodService : InputMethodService(),
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         inputViewActive = true
-        secureField = isPasswordInput(info)
+        secureField = shouldProtectInput(info)
         keyboardView?.setPrivacyMode(secureField)
         keyboardView?.setLayoutMode(resolveLayoutMode(info))
         keyboardView?.setKeyboardLayout(KeyboardPrefs.string(this, KeyboardPrefs.LAYOUT, "QWERTY"))
@@ -214,6 +214,16 @@ class TeinInputMethodService : InputMethodService(),
             )
         val capsMode = currentInputConnection?.getCursorCapsMode(requestedCaps) ?: 0
         keyboardView?.setShifted(capsMode != 0)
+    }
+
+    private fun shouldProtectInput(info: EditorInfo?): Boolean {
+        if (info == null) return false
+        val noPersonalizedLearning =
+            info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+        val noSuggestions =
+            info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
+        if (noPersonalizedLearning || noSuggestions) return true
+        return isPasswordInput(info)
     }
 
     private fun isPasswordInput(info: EditorInfo?): Boolean {
