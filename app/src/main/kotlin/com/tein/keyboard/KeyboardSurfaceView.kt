@@ -990,6 +990,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 }
                 if (pressedKey?.action == "DELETE" &&
                     prefBool(KeyboardPrefs.DELETE_WORD_GESTURE, false) &&
+                    !deleteWasRepeated &&
+                    abs(event.y - touchStartY) <= dp(30f) &&
                     touchStartX - event.x > dp(28f)
                 ) {
                     deleteWordGestureActive = true
