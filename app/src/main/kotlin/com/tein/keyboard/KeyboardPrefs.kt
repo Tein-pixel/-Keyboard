@@ -36,7 +36,7 @@ object KeyboardPrefs {
     const val DELETE_WORD_GESTURE = "delete_word_gesture"
     const val BACKGROUND_IMAGE = "background_image"
 
-    const val DEFAULT_THEME = "Classic Light"
+    const val DEFAULT_THEME = "Liquid Glass"
 
     fun prefs(context: Context) =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
