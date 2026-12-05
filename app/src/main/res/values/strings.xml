@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tein Keyboard</string>
+    <string name="ime_name">Tein Keyboard</string>
+    <string name="ime_subtype_english">English (US)</string>
+    <string name="ime_subtype_indonesian">Indonesia</string>
+</resources>
