@@ -27,6 +27,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var symbolsMode = false
     private var layoutMode = "TEXT"
     private var spacebarLabel = "English (US)"
+    private var switcherAvailable = true
     private var clipboardMode = false
     private var emojiMode = false
     private var privacyMode = false
@@ -104,6 +105,11 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
     fun setSpacebarLabel(label: String) {
         spacebarLabel = label.ifBlank { "English (US)" }
+        invalidate()
+    }
+
+    fun setShowSwitcher(enabled: Boolean) {
+        switcherAvailable = enabled
         invalidate()
     }
 
@@ -206,7 +212,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             "URL" -> bottom.add(KeyboardKey("/", weight = 0.75f))
             else -> bottom.add(KeyboardKey(",", value = ",", weight = 0.7f))
         }
-        bottom.add(KeyboardKey("🌐", action = "NEXT", weight = 0.7f))
+        if (switcherAvailable) bottom.add(KeyboardKey("🌐", action = "NEXT", weight = 0.7f))
         if (prefBool(KeyboardPrefs.EMOJI, false) && !privacyMode) {
             bottom.add(KeyboardKey("☺", action = "EMOJI", weight = 0.75f))
         }
@@ -258,7 +264,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             canvas.drawText("☺", dp(72f), y, textPaint)
         }
         textPaint.textSize = dp(16f)
-        canvas.drawText("🌐", width - dp(72f), y, textPaint)
+        if (switcherAvailable) canvas.drawText("🌐", width - dp(72f), y, textPaint)
         canvas.drawText("⚙", width - dp(24f), y, textPaint)
     }
 
@@ -425,7 +431,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 x >= dp(48f) && x < dp(96f)
             ) {
                 onKeyAction?.invoke("EMOJI", "")
-            } else if (x >= width - dp(96f) && x <= width - dp(48f)) {
+            } else if (switcherAvailable && x >= width - dp(96f) && x <= width - dp(48f)) {
                 onKeyAction?.invoke("NEXT", "")
             } else if (x > width - dp(48f)) {
                 onKeyAction?.invoke("SETTINGS", "")
