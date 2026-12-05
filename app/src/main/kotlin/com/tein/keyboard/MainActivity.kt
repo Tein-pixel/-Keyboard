@@ -3,15 +3,17 @@ package com.tein.keyboard
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
@@ -30,17 +32,29 @@ class MainActivity : Activity() {
     private var preview: KeyboardSurfaceView? = null
     private lateinit var root: LinearLayout
 
-    private val page = Color.rgb(10, 14, 24)
-    private val groupColor = Color.rgb(20, 27, 42)
-    private val mainText = Color.rgb(241, 245, 255)
-    private val mutedText = Color.rgb(154, 168, 193)
-    private val accent = Color.rgb(133, 168, 255)
-    private val separator = Color.rgb(43, 54, 75)
+    private var isDark = false
+    private var pageColor = Color.WHITE
+    private var surfaceColor = Color.WHITE
+    private var mainTextColor = Color.BLACK
+    private var mutedTextColor = Color.DKGRAY
+    private var accentColor = Color.BLUE
+    private var dividerColor = Color.LTGRAY
 
     companion object {
         private const val REQUEST_BACKGROUND_IMAGE = 2101
         private const val REQUEST_EXPORT_SETTINGS = 2102
         private const val REQUEST_IMPORT_SETTINGS = 2103
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        applyAppTheme()
+        buildScreen()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        preview?.refresh()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -56,9 +70,9 @@ class MainActivity : Activity() {
                     contentResolver.takePersistableUriPermission(uri, flags)
                     prefs.edit().putString(KeyboardPrefs.BACKGROUND_IMAGE, uri.toString()).apply()
                     preview?.refresh()
-                    Toast.makeText(this, "Latar gambar diterapkan", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Latar diterapkan", Toast.LENGTH_SHORT).show()
                 } catch (_: SecurityException) {
-                    Toast.makeText(this, "Izin membaca gambar tidak dapat disimpan", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Gambar tidak dapat diakses", Toast.LENGTH_LONG).show()
                 }
             }
             REQUEST_EXPORT_SETTINGS -> {
@@ -66,9 +80,9 @@ class MainActivity : Activity() {
                     contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(SettingsBackup.export(this).toByteArray(Charsets.UTF_8))
                     } ?: throw IllegalStateException("Output stream unavailable")
-                    Toast.makeText(this, "Pengaturan berhasil diekspor", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Pengaturan diekspor", Toast.LENGTH_SHORT).show()
                 } catch (_: Exception) {
-                    Toast.makeText(this, "Gagal mengekspor pengaturan", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Ekspor gagal", Toast.LENGTH_LONG).show()
                 }
             }
             REQUEST_IMPORT_SETTINGS -> {
@@ -77,223 +91,272 @@ class MainActivity : Activity() {
                         it.readText()
                     } ?: throw IllegalStateException("Input stream unavailable")
                     if (SettingsBackup.import(this, json)) {
-                        Toast.makeText(this, "Pengaturan berhasil dipulihkan", Toast.LENGTH_SHORT).show()
+                        applyAppTheme()
+                        Toast.makeText(this, "Pengaturan dipulihkan", Toast.LENGTH_SHORT).show()
                         buildScreen()
                     } else {
-                        Toast.makeText(this, "File pengaturan tidak cocok atau rusak", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "File pengaturan tidak valid", Toast.LENGTH_LONG).show()
                     }
                 } catch (_: Exception) {
-                    Toast.makeText(this, "Gagal membaca file pengaturan", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Impor gagal", Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        buildScreen()
-    }
+    private fun applyAppTheme() {
+        val mode = prefs.getString(KeyboardPrefs.THEME_MODE, "System") ?: "System"
+        val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        isDark = when (mode) {
+            "Light" -> false
+            "Dark" -> true
+            else -> systemNight
+        }
 
-    override fun onResume() {
-        super.onResume()
-        preview?.refresh()
+        if (isDark) {
+            pageColor = Color.rgb(13, 16, 22)
+            surfaceColor = Color.rgb(25, 30, 39)
+            mainTextColor = Color.rgb(239, 243, 250)
+            mutedTextColor = Color.rgb(151, 163, 180)
+            accentColor = Color.rgb(137, 183, 255)
+            dividerColor = Color.rgb(48, 57, 70)
+        } else {
+            pageColor = Color.rgb(247, 248, 251)
+            surfaceColor = Color.rgb(255, 255, 255)
+            mainTextColor = Color.rgb(27, 34, 45)
+            mutedTextColor = Color.rgb(103, 114, 130)
+            accentColor = Color.rgb(42, 103, 197)
+            dividerColor = Color.rgb(222, 227, 234)
+        }
+
+        window.statusBarColor = pageColor
+        window.navigationBarColor = pageColor
+        var flags = 0
+        if (!isDark) {
+            flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
+        }
+        window.decorView.systemUiVisibility = flags
     }
 
     private fun buildScreen() {
-        val scroll = ScrollView(this).apply { setBackgroundColor(page) }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(pageColor)
+            isFillViewport = true
+            clipToPadding = false
+        }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(24), dp(18), dp(34))
+            setPadding(dp(20), dp(16), dp(20), dp(32))
         }
         scroll.addView(root)
         setContentView(scroll)
+
         if (Build.VERSION.SDK_INT >= 35) {
             scroll.setOnApplyWindowInsetsListener { _, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                root.setPadding(dp(18), dp(24) + bars.top, dp(18), dp(34) + bars.bottom)
+                root.setPadding(dp(20), dp(16) + bars.top, dp(20), dp(32) + bars.bottom)
                 insets
             }
             scroll.requestApplyInsets()
         }
 
-        addText("TEIN KEYBOARD", 12, accent, true)
-        addText("Simple by default. Yours when customized.", 25, mainText, true)
-        addText("Native Android keyboard • Android 10+", 13, mutedText, false)
-        addSpace(18)
+        val title = label("Tein Keyboard", 25, mainTextColor, true)
+        title.setPadding(0, dp(6), 0, dp(12))
+        root.addView(title)
 
-        val previewGroup = group()
-        previewGroup.addView(label("LIVE PREVIEW", 11, accent, true))
+        addThemeModeSelector()
+        addSpace(12)
+
         val previewView = KeyboardSurfaceView(this).apply {
             setLayoutMode("TEXT")
             setKeyboardLayout(KeyboardPrefs.string(this@MainActivity, KeyboardPrefs.LAYOUT, "QWERTY"))
             setSpacebarLabel("English (US)")
-            setShowSwitcher(true)
+            setShowSwitcher(false)
+            setSuggestions(emptyList())
         }
         preview = previewView
-        previewGroup.addView(
+        root.addView(
             previewView,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(154))
-                .apply { topMargin = dp(10) }
-        )
-        root.addView(previewGroup)
-        addSpace(14)
-
-        val setupGroup = group()
-        setupGroup.addView(label("Mulai menggunakan", 16, mainText, true))
-        setupGroup.addView(label(
-            "Aktifkan Tein Keyboard, lalu pilih sebagai metode input.",
-            12, mutedText, false
-        ))
-        setupGroup.addView(actionButton("Aktifkan keyboard") {
-            startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-        })
-        setupGroup.addView(actionButton("Pilih keyboard aktif") {
-            val manager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            manager.showInputMethodPicker()
-        })
-        root.addView(setupGroup)
-
-        addSectionTitle("Tampilan")
-        val appearance = group()
-        addSelectRow(appearance, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
-        addDivider(appearance)
-        addSelectRow(appearance, "Mode terang/gelap", listOf("System", "Light", "Dark"), KeyboardPrefs.THEME_MODE, "System")
-        addDivider(appearance)
-        addSelectRow(appearance, "Bentuk tombol", listOf("Rounded", "Squircle", "Pill", "Square", "Flat"), KeyboardPrefs.SHAPE, "Rounded")
-        addDivider(appearance)
-        addSelectRow(appearance, "Gaya tombol", listOf("Filled", "Glass", "Outline", "Minimal", "Raised", "Metal", "Gradient"), KeyboardPrefs.KEY_STYLE, "Filled")
-        addDivider(appearance)
-        addSelectRow(appearance, "Font tombol", listOf("System", "Rounded", "Serif", "Monospace", "Bold"), KeyboardPrefs.KEY_FONT, "System")
-        addDivider(appearance)
-        addSliderRow(appearance, "Tinggi keyboard", KeyboardPrefs.HEIGHT, 190, 330, 248, " dp")
-        addDivider(appearance)
-        addSliderRow(appearance, "Lebar keyboard", KeyboardPrefs.WIDTH_SCALE, 65, 100, 100, "%")
-        addDivider(appearance)
-        addSliderRow(appearance, "Transparansi", KeyboardPrefs.TRANSPARENCY, 0, 90, 0, "%")
-        addDivider(appearance)
-        addSliderRow(appearance, "Ukuran teks tombol", KeyboardPrefs.TEXT_SIZE, 12, 24, 18, " sp")
-        addDivider(appearance)
-        addSliderRow(appearance, "Jarak antar tombol", KeyboardPrefs.KEY_GAP, 2, 10, 5, " dp")
-        addDivider(appearance)
-        addSliderRow(appearance, "Radius tombol", KeyboardPrefs.KEY_RADIUS, 4, 18, 9, " dp")
-        root.addView(appearance)
-
-        addSectionTitle("Latar keyboard")
-        val backgroundGroup = group()
-        backgroundGroup.addView(label(
-            "Gunakan gambar dari perangkat sebagai latar. Gambar dipilih melalui pemilih dokumen Android.",
-            12, mutedText, false
-        ))
-        backgroundGroup.addView(actionButton("Pilih gambar latar") {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "image/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            }
-            startActivityForResult(intent, REQUEST_BACKGROUND_IMAGE)
-        })
-        backgroundGroup.addView(actionButton("Hapus gambar latar") {
-            prefs.edit().remove(KeyboardPrefs.BACKGROUND_IMAGE).apply()
-            preview?.refresh()
-            Toast.makeText(this, "Latar gambar dihapus", Toast.LENGTH_SHORT).show()
-        })
-        root.addView(backgroundGroup)
-
-        addSectionTitle("Layout dan posisi")
-        val layoutGroup = group()
-        addSelectRow(layoutGroup, "Layout huruf", listOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK", "COLEMAK"), KeyboardPrefs.LAYOUT, "QWERTY")
-        addDivider(layoutGroup)
-        addSelectRow(layoutGroup, "Mode satu tangan", listOf("Off", "Left", "Right"), KeyboardPrefs.ONE_HANDED, "Off")
-        root.addView(layoutGroup)
-
-        addSectionTitle("Fitur keyboard")
-        val features = group()
-        addSwitchRow(features, "Toolbar", "Akses ke clipboard, emoji, perpindahan keyboard dan pengaturan.", KeyboardPrefs.TOOLBAR, false)
-        addDivider(features)
-        addSwitchRow(features, "Clipboard history", "Simpan maksimal 20 teks secara lokal. Mati secara default.", KeyboardPrefs.CLIPBOARD, false)
-        addDivider(features)
-        addSwitchRow(features, "Panel emoji", "Tampilkan panel emoji saat mengetik.", KeyboardPrefs.EMOJI, false)
-        addDivider(features)
-        addSwitchRow(features, "Baris angka", "Tampilkan angka di atas huruf.", KeyboardPrefs.NUMBER_ROW, false)
-        addDivider(features)
-        addSwitchRow(features, "Suggestion bar", "Saran kata offline sederhana untuk Indonesia dan Inggris.", KeyboardPrefs.SUGGESTIONS, true)
-        root.addView(features)
-
-        addSectionTitle("Interaksi")
-        val interaction = group()
-        addSwitchRow(interaction, "Kapitalisasi otomatis", "Huruf awal kalimat mengikuti aturan input aplikasi.", KeyboardPrefs.AUTO_CAPITALIZATION, true)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Titik otomatis", "Dua spasi berturut-turut menjadi titik dan spasi.", KeyboardPrefs.DOUBLE_SPACE_PERIOD, true)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Autocorrect offline", "Koreksi typo umum dari daftar lokal; cakupan kata masih terbatas.", KeyboardPrefs.AUTO_CORRECT, true)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Geser spacebar untuk kursor", "Geser kiri/kanan di tombol spasi untuk memindahkan kursor.", KeyboardPrefs.SPACE_CURSOR, true)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Long-press aksen", "Tekan lama huruf vokal untuk memilih karakter beraksen.", KeyboardPrefs.LONG_PRESS_PREVIEW, true)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Repeat backspace", "Tahan tombol hapus untuk menghapus berulang.", KeyboardPrefs.KEY_REPEAT, true)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Animasi tombol", "Animasi tekan yang ringan.", KeyboardPrefs.ANIMATIONS, true)
-        addDivider(interaction)
-        addSliderRow(interaction, "Kecepatan animasi", KeyboardPrefs.ANIMATION_SPEED, 60, 240, 100, " ms")
-        addDivider(interaction)
-        addSwitchRow(interaction, "Getaran tombol", "Gunakan haptic feedback sistem.", KeyboardPrefs.VIBRATION, false)
-        addDivider(interaction)
-        addSwitchRow(interaction, "Suara tombol", "Gunakan suara tombol sistem.", KeyboardPrefs.SOUND, false)
-        root.addView(interaction)
-
-        addSectionTitle("Profil dan backup")
-        val backupGroup = group()
-        backupGroup.addView(label(
-            "Simpan atau pulihkan tema dan preferensi keyboard. Isi clipboard tidak ikut diekspor.",
-            12, mutedText, false
-        ))
-        backupGroup.addView(actionButton("Ekspor pengaturan") {
-            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, "tein-keyboard-settings.json")
-            }
-            startActivityForResult(intent, REQUEST_EXPORT_SETTINGS)
-        })
-        backupGroup.addView(actionButton("Impor pengaturan") {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivityForResult(intent, REQUEST_IMPORT_SETTINGS)
-        })
-        root.addView(backupGroup)
-
-        addSpace(18)
-        root.addView(actionButton("Reset semua pengaturan") {
-            prefs.edit().clear().apply()
-            Toast.makeText(this, "Pengaturan dikembalikan ke standar", Toast.LENGTH_SHORT).show()
-            buildScreen()
-        })
-        addSpace(12)
-        addText(
-            "Privasi: keyboard tidak meminta akses internet. Clipboard hanya aktif setelah kamu menyalakannya dan disembunyikan pada kolom password yang terdeteksi.",
-            12, mutedText, false
-        )
-    }
-
-    private fun group(): LinearLayout =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = rounded(groupColor, 20, separator)
-            layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                dp(166)
+            )
+        )
+
+        addSpace(10)
+        addButtonRow(root,
+            "Aktifkan" to {
+                startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            },
+            "Pilih default" to {
+                val manager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                manager.showInputMethodPicker()
+            }
+        )
+
+        addSpace(16)
+        addExpandableSection("Tampilan", true) { body ->
+            addSelectRow(body, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
+            addDivider(body)
+            addSelectRow(body, "Bentuk tombol", listOf("Rounded", "Squircle", "Pill", "Square", "Flat"), KeyboardPrefs.SHAPE, "Rounded")
+            addDivider(body)
+            addSelectRow(body, "Gaya tombol", listOf("Filled", "Glass", "Outline", "Minimal", "Raised", "Metal", "Gradient"), KeyboardPrefs.KEY_STYLE, "Filled")
+            addDivider(body)
+            addSelectRow(body, "Font", listOf("System", "Rounded", "Serif", "Monospace", "Bold"), KeyboardPrefs.KEY_FONT, "System")
+            addDivider(body)
+            addSliderRow(body, "Tinggi", KeyboardPrefs.HEIGHT, 190, 330, 248, " dp")
+            addDivider(body)
+            addSliderRow(body, "Lebar", KeyboardPrefs.WIDTH_SCALE, 65, 100, 100, "%")
+            addDivider(body)
+            addSliderRow(body, "Transparansi", KeyboardPrefs.TRANSPARENCY, 0, 90, 0, "%")
+            addDivider(body)
+            addSliderRow(body, "Ukuran teks", KeyboardPrefs.TEXT_SIZE, 12, 24, 18, " sp")
+            addDivider(body)
+            addSliderRow(body, "Jarak tombol", KeyboardPrefs.KEY_GAP, 2, 10, 5, " dp")
+            addDivider(body)
+            addSliderRow(body, "Radius tombol", KeyboardPrefs.KEY_RADIUS, 4, 18, 9, " dp")
+            addButtonRow(body,
+                "Pilih latar" to { chooseBackgroundImage() },
+                "Hapus latar" to {
+                    prefs.edit().remove(KeyboardPrefs.BACKGROUND_IMAGE).apply()
+                    preview?.refresh()
+                }
             )
         }
 
-    private fun addSectionTitle(title: String) {
-        addSpace(22)
-        addText(title.uppercase(), 12, accent, true)
-        addSpace(8)
+        addExpandableSection("Layout") { body ->
+            addSelectRow(body, "Susunan huruf", listOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK", "COLEMAK"), KeyboardPrefs.LAYOUT, "QWERTY")
+            addDivider(body)
+            addSelectRow(body, "Satu tangan", listOf("Off", "Left", "Right"), KeyboardPrefs.ONE_HANDED, "Off")
+        }
+
+        addExpandableSection("Mengetik") { body ->
+            addSwitchRow(body, "Kapital otomatis", KeyboardPrefs.AUTO_CAPITALIZATION, true)
+            addDivider(body)
+            addSwitchRow(body, "Saran kata", KeyboardPrefs.SUGGESTIONS, false)
+            addDivider(body)
+            addSwitchRow(body, "Koreksi typo", KeyboardPrefs.AUTO_CORRECT, false)
+            addDivider(body)
+            addSwitchRow(body, "Titik dengan dua spasi", KeyboardPrefs.DOUBLE_SPACE_PERIOD, false)
+            addDivider(body)
+            addSwitchRow(body, "Geser spasi untuk kursor", KeyboardPrefs.SPACE_CURSOR, false)
+            addDivider(body)
+            addSwitchRow(body, "Popup aksen", KeyboardPrefs.LONG_PRESS_PREVIEW, false)
+            addDivider(body)
+            addSwitchRow(body, "Hapus berulang", KeyboardPrefs.KEY_REPEAT, true)
+            addDivider(body)
+            addSwitchRow(body, "Animasi tombol", KeyboardPrefs.ANIMATIONS, true)
+            addDivider(body)
+            addSliderRow(body, "Durasi animasi", KeyboardPrefs.ANIMATION_SPEED, 60, 240, 100, " ms")
+            addDivider(body)
+            addSwitchRow(body, "Getaran", KeyboardPrefs.VIBRATION, false)
+            addDivider(body)
+            addSwitchRow(body, "Suara", KeyboardPrefs.SOUND, false)
+        }
+
+        addExpandableSection("Alat") { body ->
+            addSwitchRow(body, "Toolbar", KeyboardPrefs.TOOLBAR, false)
+            addDivider(body)
+            addSwitchRow(body, "Clipboard", KeyboardPrefs.CLIPBOARD, false)
+            addDivider(body)
+            addSwitchRow(body, "Emoji", KeyboardPrefs.EMOJI, false)
+            addDivider(body)
+            addSwitchRow(body, "Baris angka", KeyboardPrefs.NUMBER_ROW, false)
+        }
+
+        addExpandableSection("Data") { body ->
+            addButtonRow(body,
+                "Ekspor pengaturan" to { exportSettings() },
+                "Impor pengaturan" to { importSettings() }
+            )
+            addSpace(8)
+            addButtonRow(body,
+                "Reset pengaturan" to {
+                    prefs.edit().clear().apply()
+                    applyAppTheme()
+                    buildScreen()
+                    Toast.makeText(this, "Pengaturan direset", Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+
+        addSpace(14)
+        val footer = label("V3", 11, mutedTextColor, false)
+        footer.gravity = Gravity.CENTER
+        root.addView(footer)
+    }
+
+    private fun addThemeModeSelector() {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val current = prefs.getString(KeyboardPrefs.THEME_MODE, "System") ?: "System"
+        val options = listOf("System" to "Sistem", "Light" to "Terang", "Dark" to "Gelap")
+        options.forEachIndexed { index, option ->
+            val selected = current == option.first
+            val chip = TextView(this).apply {
+                text = option.second
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (selected) Color.WHITE else mainTextColor)
+                background = rounded(
+                    if (selected) accentColor else surfaceColor,
+                    18,
+                    if (selected) accentColor else dividerColor
+                )
+                setPadding(dp(14), dp(9), dp(14), dp(9))
+                setOnClickListener {
+                    prefs.edit().putString(KeyboardPrefs.THEME_MODE, option.first).apply()
+                    applyAppTheme()
+                    buildScreen()
+                }
+            }
+            row.addView(
+                chip,
+                LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                    if (index > 0) leftMargin = dp(7)
+                }
+            )
+        }
+        root.addView(row)
+    }
+
+    private fun addExpandableSection(
+        title: String,
+        initiallyExpanded: Boolean = false,
+        content: (LinearLayout) -> Unit
+    ) {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(52)
+            setPadding(dp(2), dp(4), dp(2), dp(4))
+        }
+        val titleView = label(title, 16, mainTextColor, true)
+        header.addView(titleView, LinearLayout.LayoutParams(0, dp(42), 1f))
+        val indicator = label(if (initiallyExpanded) "−" else "+", 22, mutedTextColor, false)
+        indicator.gravity = Gravity.CENTER
+        header.addView(indicator, LinearLayout.LayoutParams(dp(34), dp(42)))
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(2), dp(2), dp(12))
+            visibility = if (initiallyExpanded) View.VISIBLE else View.GONE
+        }
+        content(body)
+        header.setOnClickListener {
+            val expand = body.visibility != View.VISIBLE
+            body.visibility = if (expand) View.VISIBLE else View.GONE
+            indicator.text = if (expand) "−" else "+"
+        }
+        root.addView(header)
+        root.addView(body)
+        addDivider(root)
     }
 
     private fun addSelectRow(
@@ -306,28 +369,58 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(5), dp(4), dp(5))
-            minimumHeight = dp(54)
+            minimumHeight = dp(50)
+            setPadding(dp(2), dp(3), 0, dp(3))
         }
         row.addView(
-            label(title, 14, mainText, true),
+            label(title, 14, mainTextColor, false),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
-        val spinner = Spinner(this)
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, options).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        val spinner = Spinner(this).apply {
+            backgroundTintList = ColorStateList.valueOf(accentColor)
+            setPopupBackgroundDrawable(rounded(surfaceColor, 12, dividerColor))
         }
+        val adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            options
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View =
+                TextView(this@MainActivity).apply {
+                    text = options[position]
+                    textSize = 13f
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                    setTextColor(mainTextColor)
+                    setPadding(dp(4), 0, dp(8), 0)
+                    maxLines = 1
+                }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup?): View =
+                TextView(this@MainActivity).apply {
+                    text = options[position]
+                    textSize = 14f
+                    gravity = Gravity.CENTER_VERTICAL
+                    setTextColor(mainTextColor)
+                    setBackgroundColor(surfaceColor)
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                }
+        }
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spinner.adapter = adapter
-        val selectedOption = prefs.getString(key, default) ?: default
-        spinner.setSelection(options.indexOf(selectedOption).coerceAtLeast(0))
+        val selected = prefs.getString(key, default) ?: default
+        spinner.setSelection(options.indexOf(selected).coerceAtLeast(0))
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 prefs.edit().putString(key, options[position]).apply()
                 preview?.refresh()
+                if (key == KeyboardPrefs.THEME_MODE) {
+                    applyAppTheme()
+                    buildScreen()
+                }
             }
         }
-        row.addView(spinner, LinearLayout.LayoutParams(dp(154), dp(48)))
+        row.addView(spinner, LinearLayout.LayoutParams(dp(164), dp(46)))
         parent.addView(row)
     }
 
@@ -342,26 +435,32 @@ class MainActivity : Activity() {
     ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(6), dp(8), dp(6), dp(8))
+            setPadding(dp(2), dp(7), dp(2), dp(7))
         }
-        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         heading.addView(
-            label(title, 14, mainText, true),
-            LinearLayout.LayoutParams(0, dp(28), 1f)
+            label(title, 14, mainTextColor, false),
+            LinearLayout.LayoutParams(0, dp(26), 1f)
         )
         val current = prefs.getInt(key, default).coerceIn(minValue, maxValue)
-        val valueLabel = label("$current$suffix", 12, accent, true)
+        val valueLabel = label(current.toString() + suffix, 12, mutedTextColor, false)
         heading.addView(valueLabel)
         row.addView(heading)
 
         val seek = SeekBar(this).apply {
             max = maxValue - minValue
             progress = current - minValue
+            progressTintList = ColorStateList.valueOf(accentColor)
+            thumbTintList = ColorStateList.valueOf(accentColor)
+            progressBackgroundTintList = ColorStateList.valueOf(dividerColor)
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 val value = minValue + progress
-                valueLabel.text = "$value$suffix"
+                valueLabel.text = value.toString() + suffix
                 prefs.edit().putInt(key, value).apply()
                 preview?.refresh()
             }
@@ -375,57 +474,101 @@ class MainActivity : Activity() {
     private fun addSwitchRow(
         parent: LinearLayout,
         title: String,
-        description: String,
         key: String,
         default: Boolean
     ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(9), dp(4), dp(9))
+            minimumHeight = dp(48)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
-        val textColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        textColumn.addView(label(title, 14, mainText, true))
-        textColumn.addView(label(description, 11, mutedText, false))
-        row.addView(textColumn)
+        row.addView(
+            label(title, 14, mainTextColor, false),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
         val toggle = Switch(this).apply {
             isChecked = prefs.getBoolean(key, default)
+            thumbTintList = ColorStateList.valueOf(if (isChecked) accentColor else mutedTextColor)
+            trackTintList = ColorStateList.valueOf(dividerColor)
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(key, checked).apply()
+                thumbTintList = ColorStateList.valueOf(if (checked) accentColor else mutedTextColor)
                 preview?.refresh()
             }
         }
         row.addView(toggle)
+        row.setOnClickListener { toggle.isChecked = !toggle.isChecked }
         parent.addView(row)
     }
 
-    private fun addDivider(parent: LinearLayout) {
-        val line = View(this).apply { setBackgroundColor(separator) }
-        parent.addView(line, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
-        ).apply {
-            leftMargin = dp(6)
-            rightMargin = dp(6)
-        })
+    private fun addButtonRow(parent: LinearLayout, vararg actions: Pair<String, () -> Unit>) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        actions.forEachIndexed { index, action ->
+            val primary = index == 0 && actions.size == 2
+            val button = Button(this).apply {
+                text = action.first
+                isAllCaps = false
+                textSize = 13f
+                setTextColor(if (primary) Color.WHITE else mainTextColor)
+                background = rounded(
+                    if (primary) accentColor else surfaceColor,
+                    14,
+                    if (primary) accentColor else dividerColor
+                )
+                minHeight = dp(44)
+                setPadding(dp(8), 0, dp(8), 0)
+                setOnClickListener { action.second.invoke() }
+            }
+            row.addView(
+                button,
+                LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                    if (index > 0) leftMargin = dp(8)
+                }
+            )
+        }
+        parent.addView(row, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(50)
+        ))
     }
 
-    private fun actionButton(text: String, action: () -> Unit): Button =
-        Button(this).apply {
-            this.text = text
-            setTextColor(Color.WHITE)
-            isAllCaps = false
-            background = rounded(accent, 18, accent)
-            setOnClickListener { action() }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
-            ).apply { topMargin = dp(10) }
+    private fun chooseBackgroundImage() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
+        startActivityForResult(intent, REQUEST_BACKGROUND_IMAGE)
+    }
 
-    private fun addText(text: String, size: Int, color: Int, bold: Boolean) {
-        root.addView(label(text, size, color, bold))
+    private fun exportSettings() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "tein-keyboard-settings.json")
+        }
+        startActivityForResult(intent, REQUEST_EXPORT_SETTINGS)
+    }
+
+    private fun importSettings() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_IMPORT_SETTINGS)
+    }
+
+    private fun addDivider(parent: LinearLayout) {
+        val line = View(this).apply { setBackgroundColor(dividerColor) }
+        parent.addView(line, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(1)
+        ))
     }
 
     private fun label(text: String, size: Int, color: Int, bold: Boolean): TextView =
@@ -434,7 +577,6 @@ class MainActivity : Activity() {
             textSize = size.toFloat()
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(3), 0, dp(3))
         }
 
     private fun addSpace(height: Int) {
