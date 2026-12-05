@@ -37,6 +37,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var capsLocked = false
     private var lastShiftTap = 0L
     private var keyboardLayout = "QWERTY"
+    private var previewThemeName: String? = null
+    private var themePreview = false
     private var suggestions: List<String> = emptyList()
     private var symbolsMode = false
     private var layoutMode = "TEXT"
@@ -246,6 +248,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun setPreviewTheme(name: String?) {
+        previewThemeName = name
+        themePreview = name != null
+        isClickable = !themePreview
+        isFocusable = !themePreview
+        invalidate()
+    }
+
     fun setKeyboardLayout(layout: String) {
         keyboardLayout = layout.uppercase().takeIf {
             it in setOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK", "COLEMAK")
@@ -288,7 +298,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         val palette = ThemePalettes.resolve(
             context,
-            prefString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME),
+            previewThemeName ?: prefString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME),
             prefString(KeyboardPrefs.THEME_MODE, "System")
         )
         val inset = dp(3f)
@@ -297,7 +307,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val panelRight = if (prefString(KeyboardPrefs.ONE_HANDED, "Off") == "Off") width - inset else contentLeft + contentWidth
         val panel = RectF(panelLeft, inset, panelRight, height - inset)
 
-        val hasPhotoBackground = drawPhotoBackground(canvas, panel)
+        val hasPhotoBackground = if (themePreview) false else drawPhotoBackground(canvas, panel)
         panelPaint.shader = null
         panelPaint.color = scaledAlpha(palette.background, if (hasPhotoBackground) 150 else 255)
         canvas.drawRoundRect(panel, dp(18f), dp(18f), panelPaint)
@@ -315,11 +325,28 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             )
             canvas.drawRoundRect(panel, dp(18f), dp(18f), panelPaint)
             panelPaint.shader = null
-            linePaint.color = scaledAlpha(Color.WHITE, 100, factor)
+            linePaint.color = scaledAlpha(Color.WHITE, 150, factor)
             linePaint.style = Paint.Style.STROKE
             linePaint.strokeWidth = dp(1f)
             canvas.drawRoundRect(panel, dp(18f), dp(18f), linePaint)
             linePaint.style = Paint.Style.FILL
+
+            // A specular sweep gives the glass panel a layered, polished edge.
+            panelPaint.shader = LinearGradient(
+                panel.left + dp(12f), panel.top, panel.right - dp(12f), panel.top + dp(26f),
+                intArrayOf(
+                    scaledAlpha(Color.WHITE, 0, factor),
+                    scaledAlpha(Color.WHITE, 86, factor),
+                    scaledAlpha(palette.accent, 30, factor),
+                    scaledAlpha(Color.WHITE, 0, factor)
+                ),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(
+                RectF(panel.left + dp(2f), panel.top + dp(1f), panel.right - dp(2f), panel.top + dp(27f)),
+                dp(16f), dp(16f), panelPaint
+            )
+            panelPaint.shader = null
         }
 
         when {
@@ -568,14 +595,30 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             keyPaint.shader = LinearGradient(
                 rect.left, rect.top, rect.left, rect.bottom,
                 intArrayOf(
-                    scaledAlpha(Color.WHITE, 112, factor),
-                    scaledAlpha(fill, 120, factor),
-                    scaledAlpha(fill, 72, factor)
+                    scaledAlpha(Color.WHITE, 156, factor),
+                    scaledAlpha(fill, 142, factor),
+                    scaledAlpha(palette.accent, 92, factor),
+                    scaledAlpha(fill, 86, factor)
                 ),
                 null, Shader.TileMode.CLAMP
             )
             canvas.drawRoundRect(rect, radius, radius, keyPaint)
             keyPaint.shader = null
+
+            // Fine rim and top reflection keep the keys from looking flat.
+            linePaint.style = Paint.Style.STROKE
+            linePaint.strokeWidth = dp(0.9f)
+            linePaint.color = scaledAlpha(palette.outline, 188, factor)
+            canvas.drawRoundRect(rect, radius, radius, linePaint)
+            linePaint.style = Paint.Style.FILL
+            linePaint.color = scaledAlpha(Color.WHITE, 96, factor)
+            canvas.drawLine(
+                rect.left + radius * 0.8f,
+                rect.top + dp(1.2f),
+                rect.right - radius * 0.8f,
+                rect.top + dp(1.2f),
+                linePaint
+            )
         } else if (style == "Outline") {
             keyPaint.color = scaledAlpha(fill, 18)
             canvas.drawRoundRect(rect, radius, radius, keyPaint)
