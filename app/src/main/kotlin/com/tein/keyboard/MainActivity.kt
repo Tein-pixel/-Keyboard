@@ -117,6 +117,10 @@ class MainActivity : Activity() {
 
         addSectionTitle("Interaksi")
         val interaction = group()
+        addSwitchRow(interaction, "Kapitalisasi otomatis", "Huruf awal kalimat mengikuti aturan input aplikasi.", KeyboardPrefs.AUTO_CAPITALIZATION, true)
+        addDivider(interaction)
+        addSwitchRow(interaction, "Titik otomatis", "Dua spasi berturut-turut menjadi titik dan spasi.", KeyboardPrefs.DOUBLE_SPACE_PERIOD, true)
+        addDivider(interaction)
         addSwitchRow(interaction, "Animasi tombol", "Animasi tekan yang ringan.", KeyboardPrefs.ANIMATIONS, true)
         addDivider(interaction)
         addSliderRow(interaction, "Kecepatan animasi", KeyboardPrefs.ANIMATION_SPEED, 60, 240, 100, " ms")
