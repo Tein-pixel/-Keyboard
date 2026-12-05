@@ -61,9 +61,13 @@ object SettingsBackup {
             val settings = root.optJSONObject("settings") ?: return false
             val preferences = KeyboardPrefs.prefs(context)
             val savedBackground = preferences.getString(KeyboardPrefs.BACKGROUND_IMAGE, null)
+            val savedRecentEmoji = preferences.getString(KeyboardPrefs.RECENT_EMOJI, null)
             val editor = preferences.edit().clear()
             if (!savedBackground.isNullOrBlank()) {
                 editor.putString(KeyboardPrefs.BACKGROUND_IMAGE, savedBackground)
+            }
+            if (!savedRecentEmoji.isNullOrBlank()) {
+                editor.putString(KeyboardPrefs.RECENT_EMOJI, savedRecentEmoji)
             }
 
             val iterator = settings.keys()
