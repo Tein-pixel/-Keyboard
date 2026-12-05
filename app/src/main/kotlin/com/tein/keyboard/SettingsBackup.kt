@@ -58,7 +58,12 @@ object SettingsBackup {
             val root = JSONObject(jsonText)
             if (root.optInt("schemaVersion", -1) != 1) return false
             val settings = root.optJSONObject("settings") ?: return false
-            val editor = KeyboardPrefs.prefs(context).edit().clear()
+            val preferences = KeyboardPrefs.prefs(context)
+            val savedBackground = preferences.getString(KeyboardPrefs.BACKGROUND_IMAGE, null)
+            val editor = preferences.edit().clear()
+            if (!savedBackground.isNullOrBlank()) {
+                editor.putString(KeyboardPrefs.BACKGROUND_IMAGE, savedBackground)
+            }
 
             val iterator = settings.keys()
             while (iterator.hasNext()) {
