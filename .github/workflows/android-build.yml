@@ -26,8 +26,22 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Restore stable debug signing key
+        id: debug-signing-key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: tein-keyboard-debug-signing-v1
+
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+
+      - name: Save stable debug signing key
+        if: steps.debug-signing-key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: tein-keyboard-debug-signing-v1
 
       - name: Verify APK exists
         run: |
