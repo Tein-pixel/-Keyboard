@@ -63,8 +63,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false))
 
     private fun opacityFactor(): Float {
-        val transparency = prefInt(KeyboardPrefs.TRANSPARENCY, 0).coerceIn(0, 85)
-        return (255 - transparency * 1.8f) / 255f
+        val transparency = prefInt(KeyboardPrefs.TRANSPARENCY, 0).coerceIn(0, 90)
+        return (100 - transparency) / 100f
     }
 
     private fun scaledAlpha(color: Int, overlayAlpha: Int, factor: Float = opacityFactor()): Int {
@@ -396,7 +396,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val rows = buildRows()
         val top = dp(7f) + toolbarHeight
         val bottom = dp(7f)
-        val gap = dp(5f)
+        val gap = dp(prefInt(KeyboardPrefs.KEY_GAP, 5).coerceIn(2, 10).toFloat())
         val rowHeight = (height - top - bottom - gap * (rows.size - 1)) / rows.size
         var y = top
         val result = mutableListOf<Pair<KeyboardKey, RectF>>()
