@@ -221,8 +221,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             "URL" -> bottom.add(KeyboardKey("/", weight = 0.75f))
             else -> bottom.add(KeyboardKey(",", value = ",", weight = 0.7f))
         }
-        if (switcherAvailable) bottom.add(KeyboardKey("🌐", action = "NEXT", weight = 0.7f))
-        if (prefBool(KeyboardPrefs.EMOJI, false) && !privacyMode) {
+        if (switcherAvailable && !toolbarVisible()) bottom.add(KeyboardKey("🌐", action = "NEXT", weight = 0.7f))
+        if (prefBool(KeyboardPrefs.EMOJI, false) && !privacyMode && !toolbarVisible()) {
             bottom.add(KeyboardKey("☺", action = "EMOJI", weight = 0.75f))
         }
         bottom.add(KeyboardKey(spacebarLabel, action = "SPACE", weight = 3.7f))
@@ -242,7 +242,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 KeyboardKey("-", value = "-"),
                 KeyboardKey(",", value = ",")
             )
-            if (switcherAvailable) lastRow.add(KeyboardKey("🌐", action = "NEXT"))
+            if (switcherAvailable && !toolbarVisible()) lastRow.add(KeyboardKey("🌐", action = "NEXT"))
             lastRow.add(KeyboardKey("↵", action = "ENTER"))
             return listOf(
                 charRow("123"),
@@ -258,7 +258,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 KeyboardKey("+"),
                 KeyboardKey("⌫", action = "DELETE")
             )
-            if (switcherAvailable) lastRow.add(KeyboardKey("🌐", action = "NEXT"))
+            if (switcherAvailable && !toolbarVisible()) lastRow.add(KeyboardKey("🌐", action = "NEXT"))
             lastRow.add(KeyboardKey("↵", action = "ENTER"))
             return listOf(
                 charRow("123"),
