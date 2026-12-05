@@ -4,7 +4,7 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 
 ## IME and typing
 
-| Area | Implementasi V2 |
+| Area | Implementasi V2.1 |
 |---|---|
 | Android IME | InputMethodService, system picker, settings activity |
 | Input fields | Text, email, URL, number, phone |
@@ -19,7 +19,7 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 
 ## Themes and appearance
 
-| Area | Implementasi V2 |
+| Area | Implementasi V2.1 |
 |---|---|
 | Presets | 59 built-in color themes |
 | Theme mode | System / Light / Dark; paired variants for Classic, iOS and Material You |
@@ -34,7 +34,7 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 
 ## Layout and utilities
 
-| Area | Implementasi V2 |
+| Area | Implementasi V2.1 |
 |---|---|
 | Width mode | Normal / compact width; one-handed Left and Right |
 | Smartbar | Suggestion strip plus optional clipboard, emoji, IME switch and settings actions |
@@ -42,7 +42,7 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 | Emoji | 6 kategori, tab emoji terbaru, grid yang dapat di-scroll, dan riwayat terbaru disimpan lokal |
 | Number row | Optional |
 | Sound/haptics | Optional system key sound and View haptic feedback |
-| Backup | Export/import of appearance and behavior preferences in JSON; excludes clipboard and photo URI |
+| Backup | Export/import of appearance and behavior preferences in JSON; excludes clipboard, recent emoji and photo URI |
 | Privacy | No INTERNET permission; password, IME_FLAG_NO_PERSONALIZED_LEARNING and TYPE_TEXT_FLAG_NO_SUGGESTIONS fields suppress local learning tools |
 
 App-managed autocomplete fields (TYPE_TEXT_FLAG_AUTO_COMPLETE) also suppress the keyboard's own suggestions and typo correction to avoid competing with the target app.
