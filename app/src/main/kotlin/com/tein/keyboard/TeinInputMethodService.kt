@@ -346,7 +346,8 @@ class TeinInputMethodService : InputMethodService(),
                     val before = connection.getTextBeforeCursor(256, 0)?.toString().orEmpty()
                     val trailingSpaces = before.takeLastWhile { it.isWhitespace() }
                     val word = before.dropLast(trailingSpaces.length).takeLastWhile { !it.isWhitespace() }
-                    val removeCount = (word + trailingSpaces).codePointCount(0, word.length + trailingSpaces.length)
+                    val textToDelete = word + trailingSpaces
+                    val removeCount = textToDelete.codePointCount(0, textToDelete.length)
                     if (removeCount > 0) connection.deleteSurroundingTextInCodePoints(removeCount, 0)
                 }
                 updateShiftState(currentInputEditorInfo)
