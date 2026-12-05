@@ -449,6 +449,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 return
             }
             val row = ((y - dp(48f)) / dp(43f)).toInt()
+            if (row !in 0 until visibleClipboardRows()) return
             val index = clipboardScroll + row
             clipboardItems.getOrNull(index)?.let {
                 onKeyAction?.invoke("PASTE", it)
