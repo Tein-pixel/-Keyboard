@@ -192,7 +192,8 @@ class MainActivity : Activity() {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         spinner.adapter = adapter
-        spinner.setSelection(options.indexOf(prefs.getString(key, default)).coerceAtLeast(0))
+        val selectedOption = prefs.getString(key, default) ?: default
+        spinner.setSelection(options.indexOf(selectedOption).coerceAtLeast(0))
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
