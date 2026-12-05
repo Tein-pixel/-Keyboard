@@ -50,6 +50,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var clipboardTouchStartY = 0f
     private var clipboardScrollStart = 0
     private var clipboardDragging = false
+    private var touchStartX = 0f
+    private var touchStartY = 0f
+    private var longPressTriggered = false
     private var pressedKey: KeyboardKey? = null
     private var pressScale = 1f
     private var pressAnimator: ValueAnimator? = null
@@ -77,6 +80,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 val variants = accentVariants(key.value)
                 if (variants.size > 1) {
                     longPressOptions = variants
+                    longPressTriggered = true
                     longPressPopupVisible = true
                     invalidate()
                 }
@@ -857,6 +861,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 clipboardTouchStartY = event.y
                 clipboardScrollStart = clipboardScroll
                 clipboardDragging = false
+                touchStartX = event.x
+                touchStartY = event.y
+                longPressTriggered = false
                 deleteWasRepeated = false
                 spaceCursorActive = false
                 longPressPopupVisible = false
@@ -878,6 +885,20 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (!longPressTriggered &&
+                    (abs(event.x - touchStartX) > dp(10f) || abs(event.y - touchStartY) > dp(10f))
+                ) {
+                    interactionHandler.removeCallbacks(longPressRunnable)
+                }
+                if (deleteRepeatActive && pressedKey?.action == "DELETE") {
+                    val stillOnDelete = keyBounds().any {
+                        it.first.action == "DELETE" && it.second.contains(event.x, event.y)
+                    }
+                    if (!stillOnDelete) {
+                        deleteRepeatActive = false
+                        interactionHandler.removeCallbacks(deleteRepeatRunnable)
+                    }
+                }
                 if (clipboardMode && abs(event.y - clipboardTouchStartY) > dp(12f)) {
                     clipboardDragging = true
                     val rowsMoved = ((clipboardTouchStartY - event.y) / dp(30f)).roundToInt()
@@ -993,6 +1014,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     override fun onDetachedFromWindow() {
         pressAnimator?.cancel()
         pressAnimator = null
+        interactionHandler.removeCallbacks(deleteRepeatRunnable)
+        interactionHandler.removeCallbacks(longPressRunnable)
+        deleteRepeatActive = false
+        deleteWasRepeated = false
+        longPressPopupVisible = false
+        cachedBackgroundBitmap?.recycle()
+        cachedBackgroundBitmap = null
+        cachedBackgroundUri = ""
         super.onDetachedFromWindow()
     }
 }
