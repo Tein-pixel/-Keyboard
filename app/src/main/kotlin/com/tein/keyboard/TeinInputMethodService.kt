@@ -139,6 +139,10 @@ class TeinInputMethodService : InputMethodService(),
     }
 
     private fun updateShiftState(info: EditorInfo?) {
+        if (!KeyboardPrefs.bool(this, KeyboardPrefs.AUTO_CAPITALIZATION, true)) {
+            keyboardView?.setShifted(false)
+            return
+        }
         val inputType = info?.inputType ?: return
         val inputClass = inputType and InputType.TYPE_MASK_CLASS
         if (inputClass != InputType.TYPE_CLASS_TEXT) {
@@ -229,7 +233,21 @@ class TeinInputMethodService : InputMethodService(),
                 updateShiftState(currentInputEditorInfo)
             }
             "SPACE" -> {
-                commitText(connection, " ")
+                val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_CLASS_TEXT
+                val isTextField = (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                val previous = connection.getTextBeforeCursor(1, 0)?.toString()
+                val usePeriod = !secureField &&
+                    isTextField &&
+                    KeyboardPrefs.bool(this, KeyboardPrefs.DOUBLE_SPACE_PERIOD, true) &&
+                    previous == " " &&
+                    inputType != EditorInfo.TYPE_NULL
+
+                if (usePeriod) {
+                    connection.deleteSurroundingText(1, 0)
+                    commitText(connection, ". ")
+                } else {
+                    commitText(connection, " ")
+                }
                 updateShiftState(currentInputEditorInfo)
             }
             "DELETE" -> {
