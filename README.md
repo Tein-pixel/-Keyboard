@@ -1,20 +1,43 @@
 # Tein Keyboard
 
-Keyboard Android native untuk Android 10+ dengan fokus pada pengalaman mengetik yang ringan, offline, dan dapat dikustomisasi.
+Keyboard Android native yang ringan, offline, dan dapat dikustomisasi. Aplikasi memakai Android Input Method Framework (IME), bukan WebView atau keyboard simulasi.
 
 ## Status
 
-Fondasi proyek dan MVP awal. Aplikasi menggunakan Android Input Method Framework (InputMethodService), bukan WebView atau keyboard simulasi.
+MVP awal sudah disusun di repository. Source belum menjalani build Gradle atau pengujian pada perangkat; checklist verifikasi ada di docs/QA_CHECKLIST.md.
 
-## Fitur fondasi
+## Fitur yang sudah ada di source
 
-- Keyboard QWERTY native: huruf, angka/simbol, spasi, hapus, enter, shift, dan pindah IME.
-- Preset visual: Classic Light/Dark, iOS Light/Dark, Liquid Glass, Frosted Glass, AMOLED, Ocean, Midnight, Lavender, Mint, Sunset, Neon, Material, Monochrome, dan Transparent.
-- Pengaturan tinggi keyboard, ukuran teks tombol, transparansi, bentuk sudut, dan gaya tombol.
-- Animasi tekan tombol yang ringan.
-- Panel emoji sederhana dan clipboard history yang dapat diaktifkan sendiri.
-- Opsi number row, toolbar, getar, dan suara.
-- Tidak meminta izin internet; data pengaturan dan clipboard disimpan lokal.
+- Keyboard QWERTY native dengan huruf, simbol, angka, spasi, hapus, shift, enter, dan tombol pindah keyboard.
+- Penyesuaian layout untuk input teks, email, URL, angka, dan telepon.
+- Subtype English (US) dan Indonesia; label spacebar mengikuti bahasa aktif.
+- Kapitalisasi otomatis sesuai metadata kolom teks dan opsi titik otomatis setelah dua spasi.
+- 17 preset: Classic Light/Dark, iOS Light/Dark, Liquid Glass, Liquid Glass Light, Frosted Glass, AMOLED, Ocean, Midnight, Lavender, Mint, Sunset, Neon, Material, Monochrome, dan Transparent.
+- Bentuk tombol Rounded, Squircle, Pill, Square, dan Flat.
+- Gaya tombol Filled, Glass, Outline, dan Minimal.
+- Pengaturan tinggi keyboard, transparansi, ukuran teks, jarak antar tombol, radius tombol, serta kecepatan animasi.
+- Animasi tekan, haptic feedback, dan suara tombol yang dapat diatur.
+- Fitur opsional: toolbar, clipboard history lokal, panel emoji, dan baris angka.
+
+## Default
+
+Tampilan awal sengaja sederhana: Classic Light, tombol rounded-filled, tinggi 248dp, ukuran label 18sp, jarak 5dp, radius 9dp, transparansi 0%, dan animasi tekan halus. Toolbar, clipboard, emoji, baris angka, getaran, dan suara nonaktif secara default. Kapitalisasi otomatis dan titik otomatis aktif.
+
+## Privasi dan permission
+
+Manifest tidak meminta INTERNET, RECORD_AUDIO, CAMERA, READ_CONTACTS, penyimpanan, overlay, atau permission clipboard khusus. Haptic feedback memakai API View sehingga tidak memerlukan permission VIBRATE. Layanan IME dilindungi permission sistem BIND_INPUT_METHOD.
+
+Clipboard history nonaktif secara default, dibatasi maksimal 20 item, hanya memantau perubahan saat keyboard sedang tampil dan opsi diaktifkan, serta dinonaktifkan pada variasi kolom password yang dikenali. Data disimpan di private SharedPreferences dan dapat dihapus dari panel clipboard.
+
+Seperti semua keyboard pihak ketiga, IME secara teknis memproses karakter yang diketik agar dapat mengirimkannya ke aplikasi tujuan. Source ini tidak memiliki permission internet dan tidak mengirim teks ke server. Pengguna tetap harus mengaktifkan keyboard melalui pengaturan Android dan mempercayai IME yang dipilih.
+
+## Batasan visual
+
+Android 10 tidak menyediakan API system backdrop blur seperti RenderEffect yang diperkenalkan pada API 31. Karena itu, Liquid Glass menggunakan transparansi, gradasi, highlight, dan outline; bukan blur sistem sungguhan. Transparansi aktual tetap perlu diuji pada beberapa aplikasi karena window IME dikelola sistem.
+
+## Belum termasuk
+
+Autocorrect berbasis kamus, saran kata/prediksi, swipe typing, editor tema kustom, impor/ekspor tema, gambar latar, floating/one-handed/split mode, GIF/sticker, voice typing, dan dukungan TalkBack per tombol belum diimplementasikan.
 
 ## Toolchain
 
@@ -25,36 +48,26 @@ Fondasi proyek dan MVP awal. Aplikasi menggunakan Android Input Method Framework
 - Gradle: 8.9
 - JDK: 17
 
-Tidak ada dependensi library pihak ketiga. Proyek sengaja dibuat ringan dan mudah diproses AndroidForge.
+Tidak ada library runtime pihak ketiga. Proyek sengaja dibuat ringan agar mudah diproses AndroidForge.
 
 ## Build
 
-Buka repository ini di AndroidForge atau lingkungan Android Gradle yang menggunakan JDK 17 dan Gradle 8.9, lalu jalankan task :app:assembleDebug.
+Task Gradle: :app:assembleDebug
 
-APK debug dihasilkan di:
+APK debug: app/build/outputs/apk/debug/app-debug.apk
 
-app/build/outputs/apk/debug/app-debug.apk
+Belum ada build atau workflow yang dijalankan untuk repository ini.
 
-## Aktivasi keyboard
+## Aktivasi
 
 1. Instal APK.
-2. Buka Tein Keyboard, tekan **Aktifkan Keyboard**.
-3. Aktifkan Tein Keyboard pada pengaturan sistem.
-4. Tekan **Pilih Keyboard** lalu pilih Tein Keyboard.
-5. Atur tampilan dan fitur dari aplikasi.
+2. Buka Tein Keyboard dan tekan **Aktifkan keyboard**.
+3. Aktifkan Tein Keyboard di pengaturan metode input Android.
+4. Tekan **Pilih keyboard aktif**.
+5. Sesuaikan tema dan fitur dari aplikasi atau halaman pengaturan IME Android.
 
-## Privasi
+## Dokumentasi
 
-Keyboard memproses teks secara lokal dan tidak memiliki permission INTERNET. Clipboard history nonaktif secara default, hanya aktif setelah pengguna menyalakannya, dan dapat dihapus dari panel clipboard. Keyboard menyembunyikan akses clipboard saat kolom password terdeteksi.
-
-## Catatan Liquid Glass
-
-Android 10 tidak menyediakan API blur latar sistem seperti RenderEffect (API 31). Tema Liquid Glass menggunakan panel semi-transparan, highlight, outline, dan lapisan glossy agar tetap kompatibel dengan Android 10.
-
-## Rencana pengembangan
-
-Paket fitur lanjutan yang dapat ditambahkan bertahap: kamus dan koreksi otomatis offline, saran kata kontekstual, swipe typing, layout multi-bahasa, one-handed/floating/split layout, import/export tema, dictionary packs, serta voice input melalui integrasi yang dipilih pengguna.
-
-## Lisensi
-
-Source code proyek ini ditulis untuk Tein Keyboard. Jika mengambil inspirasi atau menambahkan library/asset eksternal, cantumkan lisensi masing-masing di folder licenses/.
+- docs/FEATURES.md — matriks fitur sekarang dan rencana lanjutan.
+- docs/ARCHITECTURE.md — arsitektur dan privasi.
+- docs/QA_CHECKLIST.md — pengujian yang wajib dilakukan sebelum APK disebut stabil.
