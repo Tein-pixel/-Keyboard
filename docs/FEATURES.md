@@ -44,6 +44,10 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 | Sound/haptics | Optional system key sound and View haptic feedback |
 | Backup | Export/import of appearance and behavior preferences in JSON; excludes clipboard and photo URI |
 
+## Gesture safety
+
+Long-press accents are cancelled when the pointer leaves the pressed key area. Repeat delete stops when the pointer leaves the delete key or the input view detaches. Background photo bitmaps are downsampled and released when the keyboard view detaches.
+
 ## Defaults
 
 Classic Light, QWERTY, standard width, one-handed Off, 248dp height, 18sp labels, 5dp gap, 9dp radius, 0% transparency, rounded-filled keys, System font, soft press animation. Suggestion bar, auto-capitalization, the small typo map, double-space period, cursor slide, long-press accents and repeat delete are on. Clipboard, extra toolbar, emoji button, number row, vibration and sound are off.
