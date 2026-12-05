@@ -121,6 +121,38 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         return (color and 0x00FFFFFF) or (combined.coerceIn(0, 255) shl 24)
     }
 
+    private fun contentBounds(): Pair<Float, Float> {
+        val requestedScale = prefInt(KeyboardPrefs.WIDTH_SCALE, 100).coerceIn(65, 100) / 100f
+        val mode = prefString(KeyboardPrefs.ONE_HANDED, "Off")
+        val scale = if (mode == "Off") requestedScale else minOf(requestedScale, 0.78f)
+        val contentWidth = width * scale
+        val left = when (mode) {
+            "Left" -> dp(4f)
+            "Right" -> width - contentWidth - dp(4f)
+            else -> (width - contentWidth) / 2f
+        }
+        return left to contentWidth
+    }
+
+    private fun accentVariants(value: String): List<String> {
+        val base = value.firstOrNull()?.lowercaseChar() ?: return emptyList()
+        val options = when (base) {
+            'a' -> listOf("à", "á", "â", "ä", "ã", "å")
+            'e' -> listOf("è", "é", "ê", "ë")
+            'i' -> listOf("ì", "í", "î", "ï")
+            'o' -> listOf("ò", "ó", "ô", "ö", "õ")
+            'u' -> listOf("ù", "ú", "û", "ü")
+            'n' -> listOf("ñ")
+            'c' -> listOf("ç")
+            else -> emptyList()
+        }
+        val original = if (value.firstOrNull()?.isUpperCase() == true) base.uppercase() else base.toString()
+        val converted = options.map {
+            if (value.firstOrNull()?.isUpperCase() == true) it.uppercase() else it
+        }
+        return listOf(original) + converted
+    }
+
     fun refresh() {
         requestLayout()
         invalidate()
@@ -196,7 +228,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             prefString(KeyboardPrefs.THEME_MODE, "System")
         )
         val inset = dp(3f)
-        val panel = RectF(inset, inset, width - inset, height - inset)
+        val (contentLeft, contentWidth) = contentBounds()
+        val panelLeft = if (prefString(KeyboardPrefs.ONE_HANDED, "Off") == "Off") inset else contentLeft
+        val panelRight = if (prefString(KeyboardPrefs.ONE_HANDED, "Off") == "Off") width - inset else contentLeft + contentWidth
+        val panel = RectF(panelLeft, inset, panelRight, height - inset)
 
         panelPaint.shader = null
         panelPaint.color = scaledAlpha(palette.background, 255)
@@ -227,6 +262,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             emojiMode -> drawEmojiPanel(canvas, palette)
             else -> drawKeyboard(canvas, palette)
         }
+        if (longPressPopupVisible && longPressOptions.isNotEmpty()) {
+            drawLongPressPopup(canvas, palette)
+        }
         canvas.restoreToCount(save)
     }
 
@@ -243,8 +281,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         rows.forEach { row ->
             val totalWeight = row.sumOf { it.weight.toDouble() }.toFloat()
-            val availableWidth = width - dp(12f) - gap * (row.size - 1)
-            var x = dp(6f)
+            val (contentLeft, contentWidth) = contentBounds()
+            val availableWidth = contentWidth - dp(12f) - gap * (row.size - 1)
+            var x = contentLeft + dp(6f)
             row.forEach { key ->
                 val keyWidth = availableWidth * key.weight / totalWeight
                 drawKey(canvas, RectF(x, y, x + keyWidth, y + rowHeight), key, palette)
@@ -499,6 +538,30 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         canvas.drawText(label, rect.centerX(), baseline, textPaint)
     }
 
+    private fun drawLongPressPopup(canvas: Canvas, palette: ThemePalette) {
+        val popupWidth = dp(38f * longPressOptions.size)
+        val popupHeight = dp(42f)
+        val left = (longPressBounds.centerX() - popupWidth / 2f).coerceIn(
+            dp(2f), width - popupWidth - dp(2f)
+        )
+        val bottom = (longPressBounds.top - dp(5f)).coerceAtLeast(popupHeight + dp(2f))
+        val popup = RectF(left, bottom - popupHeight, left + popupWidth, bottom)
+        keyPaint.color = scaledAlpha(palette.key, 250, 1f)
+        canvas.drawRoundRect(popup, dp(10f), dp(10f), keyPaint)
+        linePaint.color = scaledAlpha(palette.outline, 220, 1f)
+        linePaint.style = Paint.Style.STROKE
+        linePaint.strokeWidth = dp(1f)
+        canvas.drawRoundRect(popup, dp(10f), dp(10f), linePaint)
+        linePaint.style = Paint.Style.FILL
+        textPaint.color = palette.text
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textSize = sp(17f)
+        longPressOptions.forEachIndexed { index, option ->
+            val x = left + (index + 0.5f) * (popupWidth / longPressOptions.size)
+            canvas.drawText(option, x, popup.centerY() - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2f, textPaint)
+        }
+    }
+
     private fun drawClipboard(canvas: Canvas, palette: ThemePalette) {
         drawPanelHeader(canvas, palette, "Clipboard", "Clear")
         if (clipboardItems.isEmpty()) {
@@ -574,8 +637,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         rows.forEach { row ->
             val totalWeight = row.sumOf { it.weight.toDouble() }.toFloat()
-            val availableWidth = width - dp(12f) - gap * (row.size - 1)
-            var x = dp(6f)
+            val (contentLeft, contentWidth) = contentBounds()
+            val availableWidth = contentWidth - dp(12f) - gap * (row.size - 1)
+            var x = contentLeft + dp(6f)
             row.forEach { key ->
                 val keyWidth = availableWidth * key.weight / totalWeight
                 result.add(key to RectF(x, y, x + keyWidth, y + rowHeight))
@@ -624,12 +688,20 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
         if (toolbarHeight > 0f && y < toolbarHeight) {
+            val suggestionLeft = dp(104f)
+            val suggestionRight = width - dp(if (switcherAvailable) 104f else 54f)
             if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) && x < dp(48f)) {
                 onKeyAction?.invoke("CLIPBOARD", "")
             } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
                 x >= dp(48f) && x < dp(96f)
             ) {
                 onKeyAction?.invoke("EMOJI", "")
+            } else if (!privacyMode && suggestions.isNotEmpty() &&
+                x >= suggestionLeft && x < suggestionRight
+            ) {
+                val cellWidth = (suggestionRight - suggestionLeft) / 3f
+                val index = ((x - suggestionLeft) / cellWidth).toInt().coerceIn(0, 2)
+                suggestions.getOrNull(index)?.let { onKeyAction?.invoke("SUGGEST", it) }
             } else if (switcherAvailable && x >= width - dp(96f) && x <= width - dp(48f)) {
                 onKeyAction?.invoke("NEXT", "")
             } else if (x > width - dp(48f)) {
@@ -645,10 +717,20 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                         key.value.uppercase()
                     } else key.value
                     onKeyAction?.invoke("CHAR", output)
-                    shifted = false
+                    if (!capsLocked) shifted = false
                 }
                 "SHIFT" -> {
-                    shifted = !shifted
+                    val now = SystemClock.uptimeMillis()
+                    if (capsLocked) {
+                        capsLocked = false
+                        shifted = false
+                    } else if (now - lastShiftTap < 420L) {
+                        capsLocked = true
+                        shifted = true
+                    } else {
+                        shifted = !shifted
+                    }
+                    lastShiftTap = now
                     invalidate()
                 }
                 "DELETE" -> onKeyAction?.invoke("DELETE", "")
@@ -673,8 +755,24 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 clipboardTouchStartY = event.y
                 clipboardScrollStart = clipboardScroll
                 clipboardDragging = false
+                deleteWasRepeated = false
+                spaceCursorActive = false
+                longPressPopupVisible = false
                 pressedKey = if (clipboardMode || emojiMode) null
                     else keyBounds().firstOrNull { it.second.contains(event.x, event.y) }?.first
+
+                if (pressedKey?.action == "DELETE" && prefBool(KeyboardPrefs.KEY_REPEAT, true)) {
+                    deleteRepeatActive = true
+                    interactionHandler.postDelayed(deleteRepeatRunnable, 420L)
+                }
+                if (pressedKey?.action == "SPACE" && prefBool(KeyboardPrefs.SPACE_CURSOR, true)) {
+                    lastSpaceCursorX = event.x
+                }
+                if (pressedKey?.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
+                    longPressKey = pressedKey
+                    longPressBounds = keyBounds().firstOrNull { it.first == pressedKey }?.second ?: RectF()
+                    interactionHandler.postDelayed(longPressRunnable, 360L)
+                }
                 invalidate()
                 return true
             }
@@ -685,23 +783,65 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     val maxScroll = (clipboardItems.size - visibleClipboardRows()).coerceAtLeast(0)
                     clipboardScroll = (clipboardScrollStart + rowsMoved).coerceIn(0, maxScroll)
                     invalidate()
+                } else if (pressedKey?.action == "SPACE" &&
+                    prefBool(KeyboardPrefs.SPACE_CURSOR, true) && !clipboardMode && !emojiMode
+                ) {
+                    val threshold = dp(14f)
+                    while (event.x - lastSpaceCursorX >= threshold) {
+                        onKeyAction?.invoke("CURSOR_RIGHT", "")
+                        lastSpaceCursorX += threshold
+                        spaceCursorActive = true
+                    }
+                    while (lastSpaceCursorX - event.x >= threshold) {
+                        onKeyAction?.invoke("CURSOR_LEFT", "")
+                        lastSpaceCursorX -= threshold
+                        spaceCursorActive = true
+                    }
                 }
                 return true
             }
             MotionEvent.ACTION_UP -> {
+                interactionHandler.removeCallbacks(deleteRepeatRunnable)
+                interactionHandler.removeCallbacks(longPressRunnable)
+                deleteRepeatActive = false
+
                 if (!clipboardDragging) {
-                    dispatchHit(event.x, event.y)
+                    when {
+                        longPressPopupVisible && longPressOptions.isNotEmpty() -> {
+                            val bounds = longPressBounds
+                            val popupWidth = dp(38f * longPressOptions.size)
+                            val popupLeft = (bounds.centerX() - popupWidth / 2f).coerceIn(
+                                dp(2f), width - popupWidth - dp(2f)
+                            )
+                            val optionWidth = popupWidth / longPressOptions.size
+                            val index = ((event.x - popupLeft) / optionWidth).toInt()
+                                .coerceIn(0, longPressOptions.lastIndex)
+                            onKeyAction?.invoke("CHAR", longPressOptions[index])
+                        }
+                        spaceCursorActive -> Unit
+                        deleteWasRepeated -> Unit
+                        else -> dispatchHit(event.x, event.y)
+                    }
                     animatePress()
                     performClick()
                 }
-                clipboardDragging = false
                 pressedKey = null
+                longPressPopupVisible = false
+                longPressOptions = emptyList()
+                clipboardDragging = false
+                spaceCursorActive = false
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                clipboardDragging = false
+                interactionHandler.removeCallbacks(deleteRepeatRunnable)
+                interactionHandler.removeCallbacks(longPressRunnable)
+                deleteRepeatActive = false
                 pressedKey = null
+                longPressPopupVisible = false
+                longPressOptions = emptyList()
+                clipboardDragging = false
+                spaceCursorActive = false
                 invalidate()
                 return true
             }
