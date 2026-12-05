@@ -44,12 +44,17 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var switcherAvailable = true
     private var clipboardMode = false
     private var emojiMode = false
+    private var selectedEmojiCategory = 0
+    private var emojiScroll = 0
+    private var emojiTouchStartY = 0f
+    private var emojiScrollStart = 0
     private var privacyMode = false
     private var clipboardItems: List<String> = emptyList()
     private var clipboardScroll = 0
     private var clipboardTouchStartY = 0f
     private var clipboardScrollStart = 0
     private var clipboardDragging = false
+    private var emojiDragging = false
     private var touchStartX = 0f
     private var touchStartY = 0f
     private var longPressTriggered = false
@@ -96,12 +101,55 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var cachedBackgroundUri = ""
     private var cachedBackgroundBitmap: Bitmap? = null
 
-    private val emojis = listOf(
-        "😀", "😁", "😂", "🤣", "😊", "😍", "🥰", "😎",
-        "🙂", "😉", "😅", "😭", "😴", "🤔", "🙄", "😇",
-        "👍", "👎", "👏", "🙏", "🔥", "✨", "❤️", "💯",
-        "🎉", "😻", "🤝", "💙", "✅", "⭐", "☀️", "🌙"
+    private val emojiCategoryIcons = listOf("◷", "☺", "✋", "🌿", "🍜", "✦")
+    private val emojiGroups = listOf(
+        emptyList<String>(),
+        listOf(
+            "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
+            "😊", "😇", "🙂", "🙃", "😉", "😍", "🥰", "😘",
+            "😎", "🤩", "🤔", "🤨", "🙄", "😴", "😭", "🥳"
+        ),
+        listOf(
+            "👋", "🤚", "🖐️", "✋", "🖖", "👌", "🤌", "🤏",
+            "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆",
+            "👇", "☝️", "👍", "👎", "✊", "👊", "👏", "🙏"
+        ),
+        listOf(
+            "🌱", "🌿", "🍀", "🌳", "🌴", "🌵", "🌷", "🌸",
+            "🌼", "🌻", "🌹", "🥀", "🌺", "🌙", "⭐", "✨",
+            "☀️", "🌈", "☁️", "❄️", "🔥", "💧", "🌊", "🍃"
+        ),
+        listOf(
+            "🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓",
+            "🫐", "🍒", "🍑", "🥭", "🍍", "🥥", "🥝", "🍅",
+            "🥑", "🥕", "🌽", "🥦", "🍞", "🧀", "🍕", "🍔"
+        ),
+        listOf(
+            "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍",
+            "🤎", "💔", "💕", "💞", "💖", "💗", "💯", "✅",
+            "❌", "⚠️", "⭐", "✨", "🎉", "🎯", "🔔", "💡"
+        )
     )
+
+    private fun recentEmojiItems(): List<String> =
+        settings.getString(KeyboardPrefs.RECENT_EMOJI, "").orEmpty()
+            .split('|')
+            .filter { it.isNotBlank() }
+            .take(24)
+
+    private fun emojisForSelectedCategory(): List<String> =
+        if (selectedEmojiCategory == 0) recentEmojiItems()
+        else emojiGroups.getOrNull(selectedEmojiCategory).orEmpty()
+
+    private fun rememberEmoji(emoji: String) {
+        val updated = (listOf(emoji) + recentEmojiItems().filter { it != emoji }).take(24)
+        settings.edit()
+            .putString(KeyboardPrefs.RECENT_EMOJI, updated.joinToString("|"))
+            .apply()
+    }
+
+    private fun visibleEmojiRows(): Int =
+        ((height - dp(92f)) / dp(43f)).toInt().coerceAtLeast(1)
 
     init {
         isFocusable = true
@@ -177,6 +225,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             emojiMode = false
             clipboardItems = emptyList()
             clipboardScroll = 0
+            emojiScroll = 0
+            emojiDragging = false
             suggestions = emptyList()
             longPressPopupVisible = false
         }
@@ -682,20 +732,49 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
     private fun drawEmojiPanel(canvas: Canvas, palette: ThemePalette) {
         drawPanelHeader(canvas, palette, "Emoji", "ABC")
-        val startY = dp(48f)
+        val tabTop = dp(46f)
+        val tabHeight = dp(32f)
+        val tabWidth = width / emojiCategoryIcons.size.toFloat()
+        emojiCategoryIcons.forEachIndexed { index, icon ->
+            val tab = RectF(
+                index * tabWidth + dp(2f),
+                tabTop,
+                (index + 1) * tabWidth - dp(2f),
+                tabTop + tabHeight
+            )
+            keyPaint.color = scaledAlpha(
+                if (index == selectedEmojiCategory) palette.accent else palette.keyAlt,
+                if (index == selectedEmojiCategory) 105 else 95
+            )
+            canvas.drawRoundRect(tab, dp(9f), dp(9f), keyPaint)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.textSize = sp(17f)
+            textPaint.color = palette.text
+            val metrics = textPaint.fontMetrics
+            val baseline = tab.centerY() - (metrics.ascent + metrics.descent) / 2f
+            canvas.drawText(icon, tab.centerX(), baseline, textPaint)
+        }
+
+        val items = emojisForSelectedCategory()
+        if (items.isEmpty()) {
+            drawCentered(canvas, "Emoji yang dipakai akan muncul di sini", height / 2f, palette.text, 12f)
+            return
+        }
+
+        val maxScrollRows = ((items.size - visibleEmojiRows() * 8).coerceAtLeast(0) + 7) / 8
+        emojiScroll = emojiScroll.coerceIn(0, maxScrollRows * 8)
         val cellWidth = width / 8f
-        val cellHeight = dp(46f)
-        emojis.forEachIndexed { index, emoji ->
+        val cellHeight = dp(43f)
+        val startY = dp(86f)
+        items.drop(emojiScroll).take(visibleEmojiRows() * 8).forEachIndexed { index, emoji ->
             val row = index / 8
             val col = index % 8
             val x = col * cellWidth + cellWidth / 2f
-            val y = startY + row * cellHeight + cellHeight / 2f + dp(8f)
-            if (y < height) {
-                textPaint.textAlign = Paint.Align.CENTER
-                textPaint.textSize = sp(23f)
-                textPaint.color = palette.text
-                canvas.drawText(emoji, x, y, textPaint)
-            }
+            val y = startY + row * cellHeight + cellHeight / 2f + dp(7f)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.textSize = sp(23f)
+            textPaint.color = palette.text
+            canvas.drawText(emoji, x, y, textPaint)
         }
     }
 
@@ -771,9 +850,20 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 invalidate()
                 return
             }
+            if (y < dp(82f)) {
+                selectedEmojiCategory = (x / (width / emojiCategoryIcons.size.toFloat()))
+                    .toInt().coerceIn(0, emojiCategoryIcons.lastIndex)
+                emojiScroll = 0
+                invalidate()
+                return
+            }
             val col = (x / (width / 8f)).toInt().coerceIn(0, 7)
-            val row = ((y - dp(48f)) / dp(46f)).toInt()
-            emojis.getOrNull(row * 8 + col)?.let { onKeyAction?.invoke("CHAR", it) }
+            val row = ((y - dp(86f)) / dp(43f)).toInt().coerceAtLeast(0)
+            val emoji = emojisForSelectedCategory().getOrNull(emojiScroll + row * 8 + col)
+            emoji?.let {
+                rememberEmoji(it)
+                onKeyAction?.invoke("CHAR", it)
+            }
             return
         }
 
@@ -861,6 +951,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 clipboardTouchStartY = event.y
                 clipboardScrollStart = clipboardScroll
                 clipboardDragging = false
+                emojiTouchStartY = event.y
+                emojiScrollStart = emojiScroll
+                emojiDragging = false
                 touchStartX = event.x
                 touchStartY = event.y
                 longPressTriggered = false
@@ -905,6 +998,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     val maxScroll = (clipboardItems.size - visibleClipboardRows()).coerceAtLeast(0)
                     clipboardScroll = (clipboardScrollStart + rowsMoved).coerceIn(0, maxScroll)
                     invalidate()
+                } else if (emojiMode && abs(event.y - emojiTouchStartY) > dp(12f)) {
+                    emojiDragging = true
+                    val rowsMoved = ((emojiTouchStartY - event.y) / dp(34f)).roundToInt()
+                    val maxScrollRows = ((emojisForSelectedCategory().size - visibleEmojiRows() * 8)
+                        .coerceAtLeast(0) + 7) / 8
+                    emojiScroll = (((emojiScrollStart / 8) + rowsMoved)
+                        .coerceIn(0, maxScrollRows)) * 8
+                    invalidate()
                 } else if (pressedKey?.action == "SPACE" &&
                     prefBool(KeyboardPrefs.SPACE_CURSOR, true) && !clipboardMode && !emojiMode
                 ) {
@@ -927,7 +1028,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 interactionHandler.removeCallbacks(longPressRunnable)
                 deleteRepeatActive = false
 
-                if (!clipboardDragging) {
+                if (!clipboardDragging && !emojiDragging) {
                     when {
                         longPressPopupVisible && longPressOptions.isNotEmpty() -> {
                             val bounds = longPressBounds
@@ -951,6 +1052,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 longPressPopupVisible = false
                 longPressOptions = emptyList()
                 clipboardDragging = false
+                emojiDragging = false
                 spaceCursorActive = false
                 invalidate()
                 return true
@@ -963,6 +1065,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 longPressPopupVisible = false
                 longPressOptions = emptyList()
                 clipboardDragging = false
+                emojiDragging = false
                 spaceCursorActive = false
                 invalidate()
                 return true
@@ -1000,6 +1103,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     fun toggleEmoji() {
         if (privacyMode || !prefBool(KeyboardPrefs.EMOJI, false)) return
         emojiMode = !emojiMode
+        if (emojiMode) {
+            selectedEmojiCategory = 0
+            emojiScroll = 0
+        }
         clipboardMode = false
         invalidate()
     }
