@@ -29,7 +29,7 @@ Keyboard width, one-handed placement, key spacing and touch hit-testing are driv
 
 The manifest does not declare INTERNET, microphone, camera, contacts, storage, overlay or clipboard permissions. The service uses BIND_INPUT_METHOD so Android controls which system IME can bind to it. Haptic feedback is invoked through View.performHapticFeedback.
 
-Clipboard history is opt-in, limited to 20 text entries, and monitored only while the IME input view is active and the current field is not a recognized password variation. Stored items reside in app-private SharedPreferences. A user can clear the history from the keyboard panel.
+Clipboard history is opt-in, limited to 20 text entries, and monitored only while the IME input view is active and the current field is not a recognized password variation and does not carry IME_FLAG_NO_PERSONALIZED_LEARNING or TYPE_TEXT_FLAG_NO_SUGGESTIONS. Stored items reside in app-private SharedPreferences. A user can clear the history from the keyboard panel.
 
 The JSON backup exports only an explicit allowlist of keyboard preference keys. It excludes clipboard contents and the local photo URI. Import preserves the current local photo URI rather than replacing it with a URI from another device.
 
