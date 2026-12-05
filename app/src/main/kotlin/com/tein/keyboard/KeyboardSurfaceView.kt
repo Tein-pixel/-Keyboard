@@ -408,12 +408,12 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true) &&
             suggestions.isNotEmpty() && suggestionRight > suggestionLeft
         ) {
-            val cell = (suggestionRight - suggestionLeft) / 3f
+            val cell = (suggestionRight - suggestionLeft) / suggestions.size
             textPaint.textSize = sp(14f)
             suggestions.forEachIndexed { index, word ->
                 val centerX = suggestionLeft + cell * (index + 0.5f)
                 canvas.drawText(word, centerX, y, textPaint)
-                if (index < 2) {
+                if (index < suggestions.lastIndex) {
                     linePaint.color = scaledAlpha(palette.outline, 110)
                     linePaint.strokeWidth = dp(1f)
                     canvas.drawLine(
@@ -770,8 +770,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             } else if (!privacyMode && suggestions.isNotEmpty() &&
                 x >= suggestionLeft && x < suggestionRight
             ) {
-                val cellWidth = (suggestionRight - suggestionLeft) / 3f
-                val index = ((x - suggestionLeft) / cellWidth).toInt().coerceIn(0, 2)
+                val cellWidth = (suggestionRight - suggestionLeft) / suggestions.size
+                val index = ((x - suggestionLeft) / cellWidth).toInt().coerceIn(0, suggestions.lastIndex)
                 suggestions.getOrNull(index)?.let { onKeyAction?.invoke("SUGGEST", it) }
             } else if (switcherAvailable && x >= contentRight - dp(96f) && x <= contentRight - dp(48f)) {
                 onKeyAction?.invoke("NEXT", "")
