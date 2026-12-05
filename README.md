@@ -39,7 +39,7 @@ Long-press aksen hanya menyediakan beberapa varian Latin umum. Mode satu tangan 
 
 Manifest tidak meminta INTERNET, RECORD_AUDIO, CAMERA, READ_CONTACTS, storage, overlay, atau permission clipboard khusus. Haptic feedback memakai API View sehingga tidak memerlukan permission VIBRATE. Layanan IME dilindungi permission sistem BIND_INPUT_METHOD.
 
-Clipboard history nonaktif secara default, dibatasi maksimal 20 item, hanya memantau perubahan saat input view aktif dan opsi diaktifkan, serta dinonaktifkan pada variasi password yang dikenali. Data tersimpan pada private SharedPreferences dan dapat dihapus dari panel clipboard.
+Clipboard history nonaktif secara default, dibatasi maksimal 20 item, hanya memantau perubahan saat input view aktif dan opsi diaktifkan, serta dinonaktifkan pada variasi password yang dikenali dan kolom yang mengirim flag Android no-personalized-learning/no-suggestions. Data tersimpan pada private SharedPreferences dan dapat dihapus dari panel clipboard.
 
 Gambar latar dipilih melalui Storage Access Framework dan akses diberikan untuk dokumen yang dipilih pengguna. Aplikasi tidak meminta akses seluruh penyimpanan. File backup hanya memuat preferensi yang diizinkan; tidak memuat teks clipboard atau URI foto lokal.
 
