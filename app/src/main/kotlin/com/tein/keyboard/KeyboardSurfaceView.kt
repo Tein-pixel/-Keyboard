@@ -54,6 +54,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private fun prefBool(key: String, default: Boolean) = settings.getBoolean(key, default)
     private fun prefInt(key: String, default: Int) = settings.getInt(key, default)
     private fun prefString(key: String, default: String) = settings.getString(key, default) ?: default
+    private fun toolbarVisible(): Boolean =
+        prefBool(KeyboardPrefs.TOOLBAR, false) || (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false))
+
     private fun alpha(color: Int, amount: Int): Int =
         (color and 0x00FFFFFF) or (amount.coerceIn(0, 255) shl 24)
 
@@ -120,7 +123,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     private fun drawKeyboard(canvas: Canvas, palette: ThemePalette) {
-        val toolbarHeight = if (prefBool(KeyboardPrefs.TOOLBAR, false)) dp(32f) else 0f
+        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
         if (toolbarHeight > 0f) drawToolbar(canvas, palette, toolbarHeight)
 
         val rows = buildRows()
@@ -151,7 +154,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         if (symbolsMode) {
             rows.add("1234567890".map { KeyboardKey(it.toString()) })
-            rows.add(listOf("@", "#", "¤", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
+            rows.add(listOf("@", "#", "\$", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
             rows.add(listOf("=", "/", ":", ";", "!", "?", "'", "*").map { KeyboardKey(it) })
         } else {
             rows.add("qwertyuiop".map { KeyboardKey(it.toString()) })
@@ -310,7 +313,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     private fun keyBounds(): List<Pair<KeyboardKey, RectF>> {
-        val toolbarHeight = if (prefBool(KeyboardPrefs.TOOLBAR, false)) dp(32f) else 0f
+        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
         val rows = buildRows()
         val top = dp(7f) + toolbarHeight
         val bottom = dp(7f)
@@ -334,7 +337,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     private fun dispatchHit(x: Float, y: Float) {
-        val toolbarHeight = if (prefBool(KeyboardPrefs.TOOLBAR, false)) dp(32f) else 0f
+        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
         if (toolbarHeight > 0f && y < toolbarHeight) {
             if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) && x < dp(48f)) {
                 onKeyAction?.invoke("CLIPBOARD", "")
