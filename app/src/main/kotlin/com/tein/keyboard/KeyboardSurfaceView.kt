@@ -238,22 +238,34 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
     private fun buildRows(): List<List<KeyboardKey>> {
         if (layoutMode == "NUMBER") {
+            val lastRow = mutableListOf(
+                KeyboardKey("-", value = "-"),
+                KeyboardKey(",", value = ",")
+            )
+            if (switcherAvailable) lastRow.add(KeyboardKey("🌐", action = "NEXT"))
+            lastRow.add(KeyboardKey("↵", action = "ENTER"))
             return listOf(
                 charRow("123"),
                 charRow("456"),
                 charRow("789"),
                 listOf(KeyboardKey(".", value = "."), KeyboardKey("0"), KeyboardKey("⌫", action = "DELETE")),
-                listOf(KeyboardKey("-", value = "-"), KeyboardKey(",", value = ","), KeyboardKey("↵", action = "ENTER"))
+                lastRow
             )
         }
 
         if (layoutMode == "PHONE") {
+            val lastRow = mutableListOf(
+                KeyboardKey("+"),
+                KeyboardKey("⌫", action = "DELETE")
+            )
+            if (switcherAvailable) lastRow.add(KeyboardKey("🌐", action = "NEXT"))
+            lastRow.add(KeyboardKey("↵", action = "ENTER"))
             return listOf(
                 charRow("123"),
                 charRow("456"),
                 charRow("789"),
                 listOf(KeyboardKey("*"), KeyboardKey("0"), KeyboardKey("#")),
-                listOf(KeyboardKey("+"), KeyboardKey("⌫", action = "DELETE"), KeyboardKey("↵", action = "ENTER"))
+                lastRow
             )
         }
 
