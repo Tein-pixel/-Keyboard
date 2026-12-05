@@ -2,16 +2,20 @@ package com.tein.keyboard
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.net.Uri
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
@@ -85,6 +89,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val photoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var cachedBackgroundUri = ""
+    private var cachedBackgroundBitmap: Bitmap? = null
 
     private val emojis = listOf(
         "😀", "😁", "😂", "🤣", "😊", "😍", "🥰", "😎",
@@ -233,8 +240,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val panelRight = if (prefString(KeyboardPrefs.ONE_HANDED, "Off") == "Off") width - inset else contentLeft + contentWidth
         val panel = RectF(panelLeft, inset, panelRight, height - inset)
 
+        val hasPhotoBackground = drawPhotoBackground(canvas, panel)
         panelPaint.shader = null
-        panelPaint.color = scaledAlpha(palette.background, 255)
+        panelPaint.color = scaledAlpha(palette.background, if (hasPhotoBackground) 150 else 255)
         canvas.drawRoundRect(panel, dp(18f), dp(18f), panelPaint)
 
         if (palette.glass || prefString(KeyboardPrefs.KEY_STYLE, "Filled") == "Glass") {
@@ -538,6 +546,63 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val metrics = textPaint.fontMetrics
         val baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f
         canvas.drawText(label, rect.centerX(), baseline, textPaint)
+    }
+
+    private fun drawPhotoBackground(canvas: Canvas, panel: RectF): Boolean {
+        val uriText = prefString(KeyboardPrefs.BACKGROUND_IMAGE, "")
+        if (uriText.isBlank()) {
+            cachedBackgroundBitmap?.recycle()
+            cachedBackgroundBitmap = null
+            cachedBackgroundUri = ""
+            return false
+        }
+
+        if (cachedBackgroundUri != uriText) {
+            cachedBackgroundBitmap?.recycle()
+            cachedBackgroundBitmap = null
+            cachedBackgroundUri = uriText
+            try {
+                val uri = Uri.parse(uriText)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+
+                var sampleSize = 1
+                val largest = maxOf(bounds.outWidth, bounds.outHeight)
+                while (largest / sampleSize > 1280) sampleSize *= 2
+
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                cachedBackgroundBitmap = context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)
+                }
+            } catch (_: Exception) {
+                cachedBackgroundBitmap = null
+                return false
+            }
+        }
+
+        val bitmap = cachedBackgroundBitmap ?: return false
+        val scale = maxOf(panel.width() / bitmap.width, panel.height() / bitmap.height)
+        val scaledWidth = bitmap.width * scale
+        val scaledHeight = bitmap.height * scale
+        val destination = RectF(
+            panel.centerX() - scaledWidth / 2f,
+            panel.centerY() - scaledHeight / 2f,
+            panel.centerX() + scaledWidth / 2f,
+            panel.centerY() + scaledHeight / 2f
+        )
+        val clip = Path().apply { addRoundRect(panel, dp(18f), dp(18f), Path.Direction.CW) }
+        val save = canvas.save()
+        canvas.clipPath(clip)
+        photoPaint.alpha = 255
+        canvas.drawBitmap(bitmap, null, destination, photoPaint)
+        canvas.restoreToCount(save)
+        return true
     }
 
     private fun drawLongPressPopup(canvas: Canvas, palette: ThemePalette) {
