@@ -44,7 +44,8 @@ Autocorrect berbasis kamus, saran kata/prediksi, swipe typing, editor tema kusto
 - Kotlin + Android SDK
 - Minimum SDK: 29 (Android 10)
 - Compile/target SDK: 35
-- Android Gradle Plugin: 8.7.3
+- Android Gradle Plugin: 8.7.2
+- Kotlin Gradle Plugin: 2.1.20
 - Gradle: 8.9
 - JDK: 17
 
