@@ -1,4 +1,4 @@
-# QA checklist — Tein Keyboard V2
+# QA checklist — Tein Keyboard V2.1
 
 No Gradle build or device test has been run for this V2 update. Mark each item only after observing it on a real device or emulator.
 
@@ -9,7 +9,7 @@ No Gradle build or device test has been run for this V2 update. Mark each item o
 - [ ] APK launches without crash and appears in Android input method settings.
 - [ ] Enable/disable and select keyboard flows work.
 - [ ] System IME settings opens the app settings screen.
-- [ ] App version reports 2.0.0 / versionCode 2.
+- [ ] App version reports 2.1.0 / versionCode 3.
 
 ## Typing behavior
 
@@ -19,7 +19,8 @@ No Gradle build or device test has been run for this V2 update. Mark each item o
 - [ ] Cursor caps mode and optional capitalization behave correctly.
 - [ ] Double-tap Shift toggles caps lock and a later tap releases it.
 - [ ] Double-space period works only in ordinary text input.
-- [ ] Seed suggestions appear, are centered and replace the current word.\n- [ ] Fields with TYPE_TEXT_FLAG_AUTO_COMPLETE suppress keyboard suggestions and typo correction.
+- [ ] Seed suggestions appear, are centered and replace the current word.
+- [ ] Fields with TYPE_TEXT_FLAG_AUTO_COMPLETE suppress keyboard suggestions and typo correction.
 - [ ] Only explicit typo-map entries are auto-corrected.
 - [ ] Numeric, decimal, phone, email and URL fields show suitable layouts and avoid text corrections.
 - [ ] Spacebar slide moves the cursor; normal tap still inserts a space.
@@ -50,7 +51,11 @@ No Gradle build or device test has been run for this V2 update. Mark each item o
 - [ ] Clipboard captures only while IME view is active and the feature is enabled.
 - [ ] Clipboard is hidden and inactive in recognized password fields.
 - [ ] Clipboard scroll reaches older items and Clear removes all history.
-- [ ] Emoji grid opens and returns to the keyboard.
+- [ ] Emoji panel opens and returns to the keyboard from the ABC control.
+- [ ] All six emoji categories switch correctly and show the intended group.
+- [ ] Selecting an emoji inserts it and moves it to the front of local Recents.
+- [ ] Recents remain local and are excluded from JSON settings backup.
+- [ ] Emoji grid scrolls correctly at minimum keyboard height and does not trigger accidental emoji taps while dragging.
 - [ ] Export writes valid JSON and excludes clipboard content.
 - [ ] Import rejects malformed or unsupported schema files.
 - [ ] Import preserves the selected local photo background.
