@@ -206,6 +206,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             "URL" -> bottom.add(KeyboardKey("/", weight = 0.75f))
             else -> bottom.add(KeyboardKey(",", value = ",", weight = 0.7f))
         }
+        bottom.add(KeyboardKey("🌐", action = "NEXT", weight = 0.7f))
         if (prefBool(KeyboardPrefs.EMOJI, false) && !privacyMode) {
             bottom.add(KeyboardKey("☺", action = "EMOJI", weight = 0.75f))
         }
@@ -481,6 +482,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 }
                 "SPACE" -> onKeyAction?.invoke("SPACE", " ")
                 "ENTER" -> onKeyAction?.invoke("ENTER", "")
+                "NEXT" -> onKeyAction?.invoke("NEXT", "")
                 "EMOJI" -> {
                     emojiMode = true
                     invalidate()
