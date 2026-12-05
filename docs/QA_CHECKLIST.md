@@ -24,7 +24,8 @@ No Gradle build or device test has been run for this V2 update. Mark each item o
 - [ ] Numeric, decimal, phone, email and URL fields show suitable layouts and avoid text corrections.
 - [ ] Spacebar slide moves the cursor; normal tap still inserts a space.
 - [ ] Long-press accent popup appears, selects the intended variant and cancels cleanly.
-- [ ] Held backspace repeats only while the pointer remains down.
+- [ ] Held backspace repeats only while the pointer remains down over the delete key.
+- [ ] Moving away from a key cancels the pending long-press accent popup.
 - [ ] Delete, editor actions and TYPE_NULL fallback work.
 
 ## Layout and rendering
