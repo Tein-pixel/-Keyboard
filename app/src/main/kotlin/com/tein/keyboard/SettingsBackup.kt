@@ -32,7 +32,8 @@ object SettingsBackup {
         KeyboardPrefs.AUTO_CORRECT,
         KeyboardPrefs.SPACE_CURSOR,
         KeyboardPrefs.LONG_PRESS_PREVIEW,
-        KeyboardPrefs.KEY_REPEAT
+        KeyboardPrefs.KEY_REPEAT,
+        KeyboardPrefs.DELETE_WORD_GESTURE
     )
 
     fun export(context: Context): String {
