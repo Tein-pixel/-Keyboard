@@ -200,6 +200,8 @@ class MainActivity : Activity() {
 
         addSpace(16)
         addExpandableSection("Tampilan", true) { body ->
+            addThemeQuickPresets(body)
+            addDivider(body)
             addSelectRow(body, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
             addDivider(body)
             addSelectRow(body, "Bentuk tombol", listOf("Rounded", "Squircle", "Pill", "Square", "Flat"), KeyboardPrefs.SHAPE, "Rounded")
@@ -249,6 +251,8 @@ class MainActivity : Activity() {
             addDivider(body)
             addSwitchRow(body, "Hapus berulang", KeyboardPrefs.KEY_REPEAT, true)
             addDivider(body)
+            addSwitchRow(body, "Geser hapus kata", KeyboardPrefs.DELETE_WORD_GESTURE, false)
+            addDivider(body)
             addSwitchRow(body, "Animasi tombol", KeyboardPrefs.ANIMATIONS, true)
             addDivider(body)
             addSliderRow(body, "Durasi animasi", KeyboardPrefs.ANIMATION_SPEED, 60, 240, 100, " ms")
@@ -273,7 +277,7 @@ class MainActivity : Activity() {
                 "Ekspor pengaturan" to { exportSettings() },
                 "Impor pengaturan" to { importSettings() }
             )
-            addSpace(8)
+            body.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
             addButtonRow(body,
                 "Reset pengaturan" to {
                     prefs.edit().clear().apply()
@@ -284,10 +288,49 @@ class MainActivity : Activity() {
             )
         }
 
-        addSpace(14)
-        val footer = label("V3", 11, mutedTextColor, false)
-        footer.gravity = Gravity.CENTER
-        root.addView(footer)
+    }
+
+    private fun addThemeQuickPresets(parent: LinearLayout) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val current = prefs.getString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME) ?: KeyboardPrefs.DEFAULT_THEME
+        val presets = listOf(
+            "Classic" to "Classic Light",
+            "Liquid Glass" to "Liquid Glass",
+            "Transparent" to "Transparent"
+        )
+        presets.forEachIndexed { index, preset ->
+            val selected = when (preset.first) {
+                "Classic" -> current.startsWith("Classic")
+                else -> current == preset.second ||
+                    (preset.first == "Liquid Glass" && current == "Liquid Glass Light") ||
+                    (preset.first == "Transparent" && current == "Transparent Light")
+            }
+            val chip = TextView(this).apply {
+                text = preset.first
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (selected) Color.WHITE else mainTextColor)
+                background = rounded(
+                    if (selected) accentColor else surfaceColor,
+                    15,
+                    if (selected) accentColor else dividerColor
+                )
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setOnClickListener {
+                    prefs.edit().putString(KeyboardPrefs.THEME, preset.second).apply()
+                    preview?.refresh()
+                    buildScreen()
+                }
+            }
+            row.addView(chip, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                if (index > 0) leftMargin = dp(7)
+            })
+        }
+        parent.addView(row)
     }
 
     private fun addThemeModeSelector() {
