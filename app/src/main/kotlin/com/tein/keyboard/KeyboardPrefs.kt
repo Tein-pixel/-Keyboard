@@ -18,6 +18,7 @@ object KeyboardPrefs {
     const val TOOLBAR = "toolbar"
     const val CLIPBOARD = "clipboard"
     const val EMOJI = "emoji"
+    const val RECENT_EMOJI = "recent_emoji"
     const val NUMBER_ROW = "number_row"
     const val VIBRATION = "vibration"
     const val SOUND = "sound"
