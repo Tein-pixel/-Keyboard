@@ -88,7 +88,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         val palette = ThemePalettes.get(prefString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME))
         val transparency = prefInt(KeyboardPrefs.TRANSPARENCY, 0).coerceIn(0, 85)
-        val panelAlpha = (255 - transparency * 1.8f).toInt().coerceIn(95, 255)
+        val panelAlpha = (Color.alpha(palette.background) * (255 - transparency * 1.8f) / 255f).toInt().coerceIn(40, 255)
         val inset = dp(3f)
         val panel = RectF(inset, inset, width - inset, height - inset)
 
