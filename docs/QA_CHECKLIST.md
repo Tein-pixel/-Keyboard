@@ -1,50 +1,65 @@
-# QA checklist before calling this keyboard stable
+# QA checklist — Tein Keyboard V2
 
-No build or device test has been run yet. Mark each item only after observing it on a real device or emulator.
+No Gradle build or device test has been run for this V2 update. Mark each item only after observing it on a real device or emulator.
 
 ## Build and install
 
-- [ ] Gradle sync and :app:assembleDebug complete successfully with JDK 17 / Gradle 8.9.
+- [ ] Gradle sync and :app:assembleDebug complete with JDK 17, Gradle 8.9, AGP 8.7.2 and Kotlin Gradle Plugin 2.1.20.
 - [ ] APK installs on Android 10 (API 29).
-- [ ] APK launches without crash and keyboard appears in Android input method settings.
+- [ ] APK launches without crash and appears in Android input method settings.
 - [ ] Enable/disable and select keyboard flows work.
-- [ ] System settings opens this app's keyboard settings page.
+- [ ] System IME settings opens the app settings screen.
+- [ ] App version reports 2.0.0 / versionCode 2.
 
 ## Typing behavior
 
-- [ ] Type letters, punctuation, symbols, spaces, emoji and newline in common apps.
-- [ ] Shift/capitalization follow cursor context and can be disabled.
-- [ ] Double-space period works and can be disabled.
-- [ ] Delete, editor action buttons and TYPE_NULL fallback behave correctly.
-- [ ] Numeric, decimal, phone, email and URL fields show an appropriate layout.
-- [ ] English and Indonesian subtype switching updates the spacebar label.
-- [ ] Globe button switches to the next IME/subtype.
+- [ ] Test QWERTY, AZERTY, QWERTZ, Dvorak and Colemak.
+- [ ] Test English and Indonesian subtype switching.
+- [ ] Type letters, punctuation, symbols, emoji and newline in common apps.
+- [ ] Cursor caps mode and optional capitalization behave correctly.
+- [ ] Double-tap Shift toggles caps lock and a later tap releases it.
+- [ ] Double-space period works only in ordinary text input.
+- [ ] Seed suggestions appear, are centered and replace the current word.
+- [ ] Only explicit typo-map entries are auto-corrected.
+- [ ] Numeric, decimal, phone, email and URL fields show suitable layouts and avoid text corrections.
+- [ ] Spacebar slide moves the cursor; normal tap still inserts a space.
+- [ ] Long-press accent popup appears, selects the intended variant and cancels cleanly.
+- [ ] Held backspace repeats only while the pointer remains down.
+- [ ] Delete, editor actions and TYPE_NULL fallback work.
 
 ## Layout and rendering
 
 - [ ] Portrait and landscape layouts remain usable.
-- [ ] 190dp, 248dp and 330dp keyboard heights do not clip rows.
-- [ ] Small and large text sizes do not clip key labels.
-- [ ] Key gap changes keep hit targets aligned with the rendered keys.
-- [ ] Rounded, squircle, pill, square and flat shapes render correctly.
-- [ ] Filled, Glass, Outline and Minimal styles render correctly.
-- [ ] Transparency works over both light and dark app content.
-- [ ] Liquid Glass remains readable and does not claim actual backdrop blur.
-- [ ] Fast typing does not cause overlapping or stuck animations.
-- [ ] Switching apps, rotating, hiding and reopening the keyboard does not leak state.
+- [ ] 190dp, 248dp and 330dp heights do not clip rows.
+- [ ] Width scale 65–100% aligns rendered keys with touch targets.
+- [ ] One-handed Left and Right remain within the screen and are tappable.
+- [ ] Small/large font scaling and all five key fonts remain readable.
+- [ ] All 59 theme presets render and dark mode pairing behaves as expected.
+- [ ] All key shapes and seven key styles render correctly.
+- [ ] Photo background persists after closing/reopening app and IME.
+- [ ] Photo background remains visible under transparency and does not cause excessive memory use.
+- [ ] Glass effects remain readable over light and dark content; no claim of actual Android 10 backdrop blur.
+- [ ] Fast typing does not cause stuck or overlapping animations.
+- [ ] Switching apps, rotating, hiding and reopening the keyboard does not leak interaction state.
 
-## Privacy and permissions
+## Smartbar, clipboard and backup
 
-- [ ] Inspect merged manifest: no INTERNET, microphone, camera, contacts, storage, overlay or unnecessary permissions.
-- [ ] Clipboard stays off by default.
-- [ ] Clipboard history only captures while keyboard is visible and user enabled the feature.
-- [ ] Clipboard does not capture/display when a recognized password input is focused.
-- [ ] Clearing history removes all stored items.
-- [ ] No typed content or clipboard item is sent externally.
+- [ ] Toolbar controls and suggestion touch areas match their visual positions in normal and one-handed modes.
+- [ ] Clipboard remains off by default.
+- [ ] Clipboard captures only while IME view is active and the feature is enabled.
+- [ ] Clipboard is hidden and inactive in recognized password fields.
+- [ ] Clipboard scroll reaches older items and Clear removes all history.
+- [ ] Emoji grid opens and returns to the keyboard.
+- [ ] Export writes valid JSON and excludes clipboard content.
+- [ ] Import rejects malformed or unsupported schema files.
+- [ ] Import preserves the selected local photo background.
 
-## Accessibility and device testing
+## Permissions, accessibility and performance
 
-- [ ] Test TalkBack; individual Canvas keys currently need accessible virtual key nodes before production.
-- [ ] Test long text, selection/cursor movement, password managers, browser forms and messaging apps.
+- [ ] Inspect merged manifest: no INTERNET, microphone, camera, contacts, storage, overlay or unnecessary permission.
+- [ ] Confirm the document picker grants only the user-selected image URI.
+- [ ] No typed text or clipboard content is sent externally.
+- [ ] Test TalkBack; individual Canvas keys still need virtual accessibility nodes before production.
+- [ ] Test messaging, browser forms, password managers, cursor selection and long text.
 - [ ] Test at least one Android 10 device and one newer Android version.
-- [ ] Profile memory, frame pacing and battery use during sustained typing.
+- [ ] Profile memory, frame pacing, input latency and battery during sustained typing.
