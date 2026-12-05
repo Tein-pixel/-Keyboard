@@ -1,10 +1,30 @@
-# Tein Keyboard V3 — Feature matrix
+# Tein Keyboard V5 — Feature matrix
 
-Fitur di bawah sudah terdapat di source. Ini bukan pernyataan bahwa seluruh fitur sudah lolos build atau uji perangkat.
+Dokumen ini membedakan fitur yang sudah ada di source dari pengujian perangkat yang belum dilakukan.
+
+## UI, themes and appearance
+
+| Area | Implementasi V5 |
+|---|---|
+| Main screen | Dashboard preview-first dengan tombol aktivasi dan pemilih IME |
+| Navigation | Tab Keyboard, Tema, Setelan |
+| Theme gallery | Grid dua kolom, preview keyboard native, search dan filter |
+| App theme | System / Light / Dark |
+| Presets | 60 built-in themes |
+| Glass family | Liquid Glass, Liquid Glass Light/Blue, Frosted Glass/Light, Clear Glass, Transparent/Light |
+| Other themes | AMOLED, Graphite, Carbon, Steel, Ocean, Mint, Forest, Rose, Sunset, Neon, Cyberpunk, Material You, Paper, Sand, Mocha, Retro, Clay, dan lainnya |
+| Key geometry | Rounded, Squircle, Pill, Square, Flat |
+| Key styles | Filled, Glass, Outline, Minimal, Raised, Metal, Gradient |
+| Fonts | System, Rounded, Serif, Monospace, Bold |
+| Background | User-selected photo via Android Document Picker |
+| Dimensions | Height, width, transparency, text size, key gap, radius |
+| Effects | Alpha layers, gradients, specular highlights, outlines, press animation |
+
+Theme previews use the actual Canvas keyboard renderer, not static theme-name text. Liquid Glass is a rendering simulation with translucent fills and highlight layers; Android 10 does not provide the newer system backdrop-blur API.
 
 ## IME and typing
 
-| Area | Implementasi V3 |
+| Area | Implementasi V5 |
 |---|---|
 | Android IME | InputMethodService, system picker, settings activity |
 | Input fields | Text, email, URL, number, phone |
@@ -12,70 +32,50 @@ Fitur di bawah sudah terdapat di source. Ini bukan pernyataan bahwa seluruh fitu
 | Languages | English (US), Indonesia subtypes |
 | Editing | Shift, caps lock, space, delete, repeat delete, editor action |
 | Text behavior | Cursor-driven capitalization |
-| Cursor | Optional horizontal movement by sliding on spacebar |
-| Delete gesture | Optional swipe-left from delete key to remove previous word |
-| Long press | Optional accent popup for common Latin vowels, n and c |
-| Suggestions | Optional local prefix suggestions from small Indonesian/English seed lists |
-| Autocorrect | Optional explicit local typo replacements only; not a full spell checker |
+| Cursor | Optional spacebar cursor gesture |
+| Delete gesture | Optional swipe-left from delete key |
+| Long press | Optional Latin accent popup |
+| Suggestions | Small local Indonesian/English seed vocabulary |
+| Autocorrect | Explicit typo-map replacements only |
 
-## UI, themes and appearance
+## Utilities
 
-| Area | Implementasi V3 |
+| Area | Implementasi V5 |
 |---|---|
-| App settings UI | Compact preview-first screen, collapsible sections, plain preference rows and minimal copy |
-| App theme | System / Light / Dark with matching status/navigation bar icon contrast |
-| Keyboard theme mode | System / Light / Dark |
-| Presets | 60 built-in color themes |
-| Quick presets | Classic, Liquid Glass and Transparent |
-| Glass | Liquid Glass / Light / Blue, Frosted Glass / Light, Clear Glass, Transparent / Light |
-| Other looks | AMOLED, graphite, carbon, steel, metallic, ocean, arctic, mint, forest, rose, sunset, neon, cyberpunk, synthwave, terminal, paper, sand, mocha, retro, clay and more |
-| Geometry | Rounded, squircle, pill, square, flat |
-| Key styles | Filled, Glass, Outline, Minimal, Raised, Metal, Gradient |
-| Fonts | System, Rounded, Serif, Monospace, Bold |
-| Photo background | User-picked image through Storage Access Framework |
-| Dimensions | Height, width, text size, key spacing, corner radius |
-| Effects | Opacity, gradients, highlights, outline, raised keycap and subtle press animation |
-
-## Layout and utilities
-
-| Area | Implementasi V3 |
-|---|---|
-| Width mode | Normal / compact width; one-handed Left and Right |
-| Smartbar | Hidden on a fresh install; optional suggestions, clipboard, emoji, IME switch and settings |
-| Clipboard | Opt-in private text history, max 20 entries, scrolling, clear |
-| Emoji | 6 categories, local Recents up to 24 entries, scrollable panel |
-| Number row | Optional and off by default |
-| Sound/haptics | Optional system key sound and View haptic feedback |
-| Backup | Allowlisted preference JSON; excludes clipboard, recent emoji and photo URI |
-| Privacy | No INTERNET permission; sensitive fields suppress local suggestions and clipboard capture |
-
-App-managed autocomplete fields (`TYPE_TEXT_FLAG_AUTO_COMPLETE`) suppress the keyboard's own suggestions and typo correction to avoid competing with the target app.
+| Smartbar | Slim top row; suggestions can be switched off |
+| Toolbar | Enabled by default; clipboard/emoji shortcuts remain opt-in |
+| Clipboard | Opt-in local history, max 20 entries |
+| Emoji | 6 categories, recent emoji up to 24 |
+| Number row | Optional, off by default |
+| Sound/haptics | Optional |
+| Backup | Allowlisted JSON export/import |
+| Privacy | No INTERNET permission; sensitive fields suppress suggestion/clipboard collection |
 
 ## Fresh-install defaults
 
-Classic theme follows System Light/Dark, QWERTY, standard width, one-handed Off, 248dp height, 18sp labels, 5dp gap, 9dp radius, 0% transparency, rounded-filled keys and System font.
+Liquid Glass, System mode, QWERTY, rounded keycaps, standard width, 248dp height and 24% transparency. A slim toolbar/smartbar is enabled; clipboard, emoji, number row, vibration, sound, typo correction and optional gestures are off. The keyboard remains feature-light.
 
-Enabled: cursor-driven capitalization, held-delete repeat, subtle key animation.
+During one-time V5 migration, old Classic Light/Dark default values are moved to Liquid Glass; custom non-Classic theme choices are preserved. Explicit user settings remain intact.
 
-Disabled: smartbar/suggestions, autocorrect, double-space period, cursor slide, long-press accents, swipe-delete, toolbar, clipboard, emoji, number row, vibration, sound.
+## Privacy
 
-## Privacy details
+Clipboard history is opt-in and only monitored while enabled, the IME view is active, and the current field is not recognized as sensitive. JSON backup excludes clipboard contents, recent emoji and photo URI. The manifest has no INTERNET permission and disables Android Auto Backup.
 
-Clipboard history is off by default and only monitored while enabled, the IME view is active and the current field is not recognized as sensitive. JSON backup uses an explicit allowlist. The manifest has no INTERNET permission and disables Android Auto Backup.
+App-managed autocomplete fields suppress the keyboard's own suggestions and typo correction to avoid competing with the target app.
 
 ## Not yet implemented
 
-1. Full Indonesian/English dictionaries, mature spell-check, contextual next-word prediction.
+1. Full Indonesian/English dictionaries, mature spell-check, contextual prediction.
 2. Glide/swipe typing with path decoding.
-3. Split and floating keyboard modes.
-4. Per-key theme editor, artwork per key, custom keys and custom rows.
+3. Split/floating keyboard modes.
+4. Per-key theme editor and custom key layouts.
 5. Emoji search, GIFs and stickers.
 6. Voice input, handwriting and translation.
-7. Calculator/notepad/conversion panels.
-8. Custom sound packs, key trails and animated decorations.
-9. Portable image/theme profile backup.
-10. Virtual accessibility nodes for each Canvas key and full TalkBack navigation.
+7. Calculator/notepad panels.
+8. Custom sound packs and key trails.
+9. Portable photo/theme-profile backup.
+10. Virtual accessibility nodes for each Canvas key.
 
-## QA notes
+## QA status
 
-All feature rows above describe source implementation only. Build, touch behavior, rendering, accessibility, memory, latency and battery still need device testing. See `QA_CHECKLIST.md`.
+A successful Gradle build does not replace device testing. See `QA_CHECKLIST.md` before claiming stability.
