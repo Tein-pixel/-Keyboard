@@ -32,6 +32,7 @@ object KeyboardPrefs {
     const val SPACE_CURSOR = "space_cursor"
     const val LONG_PRESS_PREVIEW = "long_press_preview"
     const val KEY_REPEAT = "key_repeat"
+    const val BACKGROUND_IMAGE = "background_image"
 
     const val DEFAULT_THEME = "Classic Light"
 
