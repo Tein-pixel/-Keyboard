@@ -39,20 +39,52 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_BACKGROUND_IMAGE = 2101
+        private const val REQUEST_EXPORT_SETTINGS = 2102
+        private const val REQUEST_IMPORT_SETTINGS = 2103
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_BACKGROUND_IMAGE || resultCode != RESULT_OK) return
-        val uri: Uri = data?.data ?: return
-        try {
-            val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-            contentResolver.takePersistableUriPermission(uri, flags)
-            prefs.edit().putString(KeyboardPrefs.BACKGROUND_IMAGE, uri.toString()).apply()
-            preview?.refresh()
-            Toast.makeText(this, "Latar gambar diterapkan", Toast.LENGTH_SHORT).show()
-        } catch (_: SecurityException) {
-            Toast.makeText(this, "Izin membaca gambar tidak dapat disimpan", Toast.LENGTH_LONG).show()
+        if (resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+
+        when (requestCode) {
+            REQUEST_BACKGROUND_IMAGE -> {
+                try {
+                    val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    contentResolver.takePersistableUriPermission(uri, flags)
+                    prefs.edit().putString(KeyboardPrefs.BACKGROUND_IMAGE, uri.toString()).apply()
+                    preview?.refresh()
+                    Toast.makeText(this, "Latar gambar diterapkan", Toast.LENGTH_SHORT).show()
+                } catch (_: SecurityException) {
+                    Toast.makeText(this, "Izin membaca gambar tidak dapat disimpan", Toast.LENGTH_LONG).show()
+                }
+            }
+            REQUEST_EXPORT_SETTINGS -> {
+                try {
+                    contentResolver.openOutputStream(uri)?.use { output ->
+                        output.write(SettingsBackup.export(this).toByteArray(Charsets.UTF_8))
+                    } ?: throw IllegalStateException("Output stream unavailable")
+                    Toast.makeText(this, "Pengaturan berhasil diekspor", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Gagal mengekspor pengaturan", Toast.LENGTH_LONG).show()
+                }
+            }
+            REQUEST_IMPORT_SETTINGS -> {
+                try {
+                    val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                        it.readText()
+                    } ?: throw IllegalStateException("Input stream unavailable")
+                    if (SettingsBackup.import(this, json)) {
+                        Toast.makeText(this, "Pengaturan berhasil dipulihkan", Toast.LENGTH_SHORT).show()
+                        buildScreen()
+                    } else {
+                        Toast.makeText(this, "File pengaturan tidak cocok atau rusak", Toast.LENGTH_LONG).show()
+                    }
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Gagal membaca file pengaturan", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
@@ -208,6 +240,30 @@ class MainActivity : Activity() {
         addDivider(interaction)
         addSwitchRow(interaction, "Suara tombol", "Gunakan suara tombol sistem.", KeyboardPrefs.SOUND, false)
         root.addView(interaction)
+
+        addSectionTitle("Profil dan backup")
+        val backupGroup = group()
+        backupGroup.addView(label(
+            "Simpan atau pulihkan tema dan preferensi keyboard. Isi clipboard tidak ikut diekspor.",
+            12, mutedText, false
+        ))
+        backupGroup.addView(actionButton("Ekspor pengaturan") {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, "tein-keyboard-settings.json")
+            }
+            startActivityForResult(intent, REQUEST_EXPORT_SETTINGS)
+        })
+        backupGroup.addView(actionButton("Impor pengaturan") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivityForResult(intent, REQUEST_IMPORT_SETTINGS)
+        })
+        root.addView(backupGroup)
 
         addSpace(18)
         root.addView(actionButton("Reset semua pengaturan") {
