@@ -64,6 +64,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private val interactionHandler = Handler(Looper.getMainLooper())
     private var deleteRepeatActive = false
     private var deleteWasRepeated = false
+    private var deleteWordGestureActive = false
     private var spaceCursorActive = false
     private var lastSpaceCursorX = 0f
     private var longPressPopupVisible = false
@@ -81,7 +82,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private val longPressRunnable = object : Runnable {
         override fun run() {
             val key = pressedKey ?: return
-            if (key.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
+            if (key.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, false)) {
                 val variants = accentVariants(key.value)
                 if (variants.size > 1) {
                     longPressOptions = variants
@@ -170,7 +171,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false))
 
     private fun smartbarVisible(): Boolean =
-        toolbarVisible() || (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true))
+        toolbarVisible() || (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, false))
 
     private fun opacityFactor(): Float {
         val transparency = prefInt(KeyboardPrefs.TRANSPARENCY, 0).coerceIn(0, 90)
@@ -253,7 +254,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     fun setSuggestions(items: List<String>) {
-        suggestions = if (privacyMode || !prefBool(KeyboardPrefs.SUGGESTIONS, true)) {
+        suggestions = if (privacyMode || !prefBool(KeyboardPrefs.SUGGESTIONS, false)) {
             emptyList()
         } else items.take(3)
         invalidate()
@@ -469,7 +470,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         })
         val suggestionLeft = contentLeft + leftInset
         val suggestionRight = contentRight - rightInset
-        if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true) &&
+        if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, false) &&
             suggestions.isNotEmpty() && suggestionRight > suggestionLeft
         ) {
             val cell = (suggestionRight - suggestionLeft) / suggestions.size
@@ -496,7 +497,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     )
                 }
             }
-        } else if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true)) {
+        } else if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, false)) {
             textPaint.textSize = sp(11f)
             textPaint.color = scaledAlpha(palette.text, 140)
             canvas.drawText(spacebarLabel, (suggestionLeft + suggestionRight) / 2f, y, textPaint)
@@ -961,6 +962,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 touchStartY = event.y
                 longPressTriggered = false
                 deleteWasRepeated = false
+                deleteWordGestureActive = false
                 spaceCursorActive = false
                 longPressPopupVisible = false
                 pressedKey = if (clipboardMode || emojiMode) null
@@ -970,10 +972,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     deleteRepeatActive = true
                     interactionHandler.postDelayed(deleteRepeatRunnable, 420L)
                 }
-                if (pressedKey?.action == "SPACE" && prefBool(KeyboardPrefs.SPACE_CURSOR, true)) {
+                if (pressedKey?.action == "SPACE" && prefBool(KeyboardPrefs.SPACE_CURSOR, false)) {
                     lastSpaceCursorX = event.x
                 }
-                if (pressedKey?.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
+                if (pressedKey?.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, false)) {
                     longPressBounds = keyBounds().firstOrNull { it.first == pressedKey }?.second ?: RectF()
                     interactionHandler.postDelayed(longPressRunnable, 360L)
                 }
@@ -985,6 +987,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     (abs(event.x - touchStartX) > dp(10f) || abs(event.y - touchStartY) > dp(10f))
                 ) {
                     interactionHandler.removeCallbacks(longPressRunnable)
+                }
+                if (pressedKey?.action == "DELETE" &&
+                    prefBool(KeyboardPrefs.DELETE_WORD_GESTURE, false) &&
+                    touchStartX - event.x > dp(28f)
+                ) {
+                    deleteWordGestureActive = true
+                    deleteRepeatActive = false
+                    interactionHandler.removeCallbacks(deleteRepeatRunnable)
                 }
                 if (deleteRepeatActive && pressedKey?.action == "DELETE") {
                     val stillOnDelete = keyBounds().any {
@@ -1012,7 +1022,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                         invalidate()
                     }
                 } else if (pressedKey?.action == "SPACE" &&
-                    prefBool(KeyboardPrefs.SPACE_CURSOR, true) && !clipboardMode && !emojiMode
+                    prefBool(KeyboardPrefs.SPACE_CURSOR, false) && !clipboardMode && !emojiMode
                 ) {
                     val threshold = dp(14f)
                     while (event.x - lastSpaceCursorX >= threshold) {
@@ -1035,6 +1045,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
                 if (!clipboardDragging && !emojiDragging) {
                     when {
+                        deleteWordGestureActive -> onKeyAction?.invoke("DELETE_WORD", "")
                         longPressPopupVisible && longPressOptions.isNotEmpty() -> {
                             val bounds = longPressBounds
                             val popupWidth = dp(38f * longPressOptions.size)
@@ -1058,6 +1069,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 longPressOptions = emptyList()
                 clipboardDragging = false
                 emojiDragging = false
+                deleteWordGestureActive = false
                 spaceCursorActive = false
                 invalidate()
                 return true
@@ -1071,6 +1083,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 longPressOptions = emptyList()
                 clipboardDragging = false
                 emojiDragging = false
+                deleteWordGestureActive = false
                 spaceCursorActive = false
                 invalidate()
                 return true
@@ -1130,6 +1143,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         interactionHandler.removeCallbacks(longPressRunnable)
         deleteRepeatActive = false
         deleteWasRepeated = false
+        deleteWordGestureActive = false
         emojiDragging = false
         longPressPopupVisible = false
         cachedBackgroundBitmap?.recycle()
