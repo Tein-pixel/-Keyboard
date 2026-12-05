@@ -1,6 +1,6 @@
 # QA checklist — Tein Keyboard V2.1
 
-No Gradle build or device test has been run for this V2 update. Mark each item only after observing it on a real device or emulator.
+No Gradle build or device test has been run for this V2.1 update. Mark each item only after observing it on a real device or emulator.
 
 ## Build and install
 
