@@ -43,8 +43,9 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 | Number row | Optional |
 | Sound/haptics | Optional system key sound and View haptic feedback |
 | Backup | Export/import of appearance and behavior preferences in JSON; excludes clipboard and photo URI |
+| Privacy | No INTERNET permission; password, IME_FLAG_NO_PERSONALIZED_LEARNING and TYPE_TEXT_FLAG_NO_SUGGESTIONS fields suppress local learning tools |
 
-## Gesture safety
+App-managed autocomplete fields (TYPE_TEXT_FLAG_AUTO_COMPLETE) also suppress the keyboard's own suggestions and typo correction to avoid competing with the target app.\n\n## Gesture safety
 
 Long-press accents are cancelled when the pointer leaves the pressed key area. Repeat delete stops when the pointer leaves the delete key or the input view detaches. Background photo bitmaps are downsampled and released when the keyboard view detaches.
 
