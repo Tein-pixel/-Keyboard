@@ -31,7 +31,7 @@ class TeinInputMethodService : InputMethodService(),
 
     override fun onCreate() {
         super.onCreate()
-        window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window?.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         KeyboardPrefs.prefs(this).registerOnSharedPreferenceChangeListener(this)
