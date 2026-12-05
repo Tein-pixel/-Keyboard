@@ -89,7 +89,8 @@ object ThemePalettes {
         p("Mocha", "#30251F", "#574238", "#41322A", "#FFF4E9", "#C99C75", "#876957"),
         p("Retro", "#D9D0B9", "#F4EAD2", "#C0AE88", "#37362A", "#9B784D", "#FFFFFF"),
         p("Clay", "#D9C4B4", "#F0DED0", "#C7A995", "#3F302A", "#A76E53", "#FFFFFF"),
-        p("Transparent", "#403A4658", "#70FFFFFF", "#40FFFFFF", "#FFFFFF", "#9ACBFF", "#90FFFFFF", true)
+        p("Transparent", "#403A4658", "#70FFFFFF", "#40FFFFFF", "#FFFFFF", "#9ACBFF", "#90FFFFFF", true),
+        p("Transparent Light", "#50E8EDF5", "#A8FFFFFF", "#72D9E1ED", "#1B2533", "#477DE0", "#BFFFFFFF", true)
     )
 
     val names: List<String> = palettes.map { it.name }
@@ -108,6 +109,8 @@ object ThemePalettes {
             "Classic Light", "Classic Dark" -> if (isNight) "Classic Dark" else "Classic Light"
             "iOS Light", "iOS Dark" -> if (isNight) "iOS Dark" else "iOS Light"
             "Material You Light", "Material You Dark" -> if (isNight) "Material You Dark" else "Material You Light"
+            "Liquid Glass", "Liquid Glass Light" -> if (isNight) "Liquid Glass" else "Liquid Glass Light"
+            "Transparent", "Transparent Light" -> if (isNight) "Transparent" else "Transparent Light"
             else -> selectedName
         }
         return get(counterpart)
