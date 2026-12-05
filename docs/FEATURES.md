@@ -1,38 +1,62 @@
-# Feature matrix
+# Tein Keyboard V2 — Feature matrix
 
-## Implemented in source (not yet device-tested)
+Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur telah lolos build atau uji perangkat.
 
-| Area | Current implementation |
+## IME and typing
+
+| Area | Implementasi V2 |
 |---|---|
-| IME | InputMethodService, system picker and settings activity |
-| Input types | Text, email, URL, numeric and phone keypad layouts |
-| Language | English (US) and Indonesian subtypes; spacebar language label |
-| Typing | QWERTY, symbols, shift, space, delete, enter/editor action, next IME |
-| Text behavior | Cursor-driven auto-capitalization and configurable double-space period |
-| Themes | 17 built-in palettes including iOS-style, Liquid Glass and transparent |
-| Key geometry | Rounded, squircle, pill, square and flat |
-| Key rendering | Filled, Glass, Outline and Minimal |
-| Sizing | Keyboard height 190–330dp; key label 12–24sp |
-| Fine tuning | Key gap 2–10dp, rounded radius 4–18dp, animation duration 60–240ms |
-| Transparency | 0–90% slider applied to panel and key surfaces |
-| Motion | Hardware-accelerated Canvas rendering by default; subtle press scale animation |
-| Extras | Optional toolbar, emoji panel, number row, haptic feedback and sound |
-| Clipboard | Opt-in private history, maximum 20 items, clear action |
-| Privacy | No INTERNET permission; clipboard listener only while input view is active and feature enabled; password variations are excluded |
+| Android IME | InputMethodService, system picker, settings activity |
+| Input fields | Text, email, URL, number, phone |
+| Letter layouts | QWERTY, AZERTY, QWERTZ, Dvorak, Colemak |
+| Languages | English (US), Indonesia subtypes |
+| Editing | Shift, double-tap caps lock, space, delete, repeat delete, enter/editor action |
+| Text behavior | Cursor-driven capitalization, double-space period |
+| Cursor | Horizontal cursor movement by sliding on spacebar |
+| Long press | Accent popup for common Latin vowels, n and c |
+| Suggestions | Local prefix suggestions from a small bundled Indonesia/English seed word list |
+| Autocorrect | Explicit local typo replacements only; not a full dictionary/spell checker |
+
+## Themes and appearance
+
+| Area | Implementasi V2 |
+|---|---|
+| Presets | 59 built-in color themes |
+| Theme mode | System / Light / Dark; paired variants for Classic, iOS and Material You |
+| Glass | Liquid Glass, Liquid Glass Light/Blue, Frosted Glass/Light, Clear Glass |
+| Other looks | AMOLED, graphite, carbon, steel, metallic, ocean, arctic, mint, forest, rose, sunset, neon, cyberpunk, synthwave, terminal, paper, sand, mocha, retro, clay and more |
+| Geometry | Rounded, squircle, pill, square, flat |
+| Key styles | Filled, Glass, Outline, Minimal, Raised, Metal, Gradient |
+| Fonts | System, Rounded, Serif, Monospace, Bold |
+| Photo background | User-picked image through Storage Access Framework |
+| Dimensions | Height, width, text size, key spacing, corner radius |
+| Effects | Opacity, gradients, highlight/outline, raised keycap and press animation |
+
+## Layout and utilities
+
+| Area | Implementasi V2 |
+|---|---|
+| Width mode | Normal / compact width; one-handed Left and Right |
+| Smartbar | Suggestion strip plus optional clipboard, emoji, IME switch and settings actions |
+| Clipboard | Opt-in private text history, max 20 entries, scrolling, clear |
+| Emoji | Basic built-in emoji grid |
+| Number row | Optional |
+| Sound/haptics | Optional system key sound and View haptic feedback |
+| Backup | Export/import of appearance and behavior preferences in JSON; excludes clipboard and photo URI |
+
+## Defaults
+
+Classic Light, QWERTY, standard width, one-handed Off, 248dp height, 18sp labels, 5dp gap, 9dp radius, 0% transparency, rounded-filled keys, System font, soft press animation. Suggestion bar, auto-capitalization, the small typo map, double-space period, cursor slide, long-press accents and repeat delete are on. Clipboard, extra toolbar, emoji button, number row, vibration and sound are off.
 
 ## Not yet implemented
 
-1. Offline dictionary, autocorrect and next-word suggestions.
-2. Multi-language dictionaries and downloadable language packs.
-3. Swipe/glide typing.
-4. Long-press key preview, repeat-delete and caps-lock gesture.
-5. Full emoji search, recent emoji, GIFs and stickers.
-6. User theme editor, custom fonts and image backgrounds.
-7. One-handed, floating and split keyboard modes.
-8. Backup/restore and theme import/export.
-9. Voice input.
-10. Per-key accessibility semantics and TalkBack navigation.
-
-## Default profile
-
-Classic Light, 248dp keyboard height, 18sp key text, 5dp gap, 9dp radius, opaque appearance, rounded filled keys, subtle 100ms press animation, auto-capitalization and double-space period enabled. Toolbar, clipboard, emoji, number row, vibration and sound are off by default.
+1. Full Indonesian/English dictionaries, mature spell-check, contextual next-word prediction and learned personalization.
+2. Swipe/glide typing with path decoding.
+3. Split and floating keyboard modes.
+4. Custom per-key theme editor, artwork per key, custom keys and custom rows.
+5. Emoji search, recent emoji, GIFs and stickers.
+6. Voice input, handwriting and translation.
+7. Calculator/notepad/conversion panels.
+8. Custom sound packs, key trails, animated pets and other decoration effects.
+9. Full backup of images/themes and portable profile management.
+10. Virtual accessibility nodes for each Canvas key and full TalkBack navigation.
