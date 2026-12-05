@@ -17,6 +17,9 @@ object KeyboardPrefs {
     const val VIBRATION = "vibration"
     const val SOUND = "sound"
     const val ANIMATIONS = "animations"
+    const val KEY_GAP = "key_gap"
+    const val KEY_RADIUS = "key_radius"
+    const val ANIMATION_SPEED = "animation_speed"
 
     const val DEFAULT_THEME = "Classic Light"
 
