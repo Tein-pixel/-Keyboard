@@ -1,4 +1,4 @@
-# Tein Keyboard V2 — Feature matrix
+# Tein Keyboard V2.1 — Feature matrix
 
 Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur telah lolos build atau uji perangkat.
 
@@ -39,13 +39,15 @@ Status di bawah berarti fitur terdapat di source. Belum ada klaim bahwa fitur te
 | Width mode | Normal / compact width; one-handed Left and Right |
 | Smartbar | Suggestion strip plus optional clipboard, emoji, IME switch and settings actions |
 | Clipboard | Opt-in private text history, max 20 entries, scrolling, clear |
-| Emoji | Basic built-in emoji grid |
+| Emoji | 6 kategori, tab emoji terbaru, grid yang dapat di-scroll, dan riwayat terbaru disimpan lokal |
 | Number row | Optional |
 | Sound/haptics | Optional system key sound and View haptic feedback |
 | Backup | Export/import of appearance and behavior preferences in JSON; excludes clipboard and photo URI |
 | Privacy | No INTERNET permission; password, IME_FLAG_NO_PERSONALIZED_LEARNING and TYPE_TEXT_FLAG_NO_SUGGESTIONS fields suppress local learning tools |
 
-App-managed autocomplete fields (TYPE_TEXT_FLAG_AUTO_COMPLETE) also suppress the keyboard's own suggestions and typo correction to avoid competing with the target app.\n\n## Gesture safety
+App-managed autocomplete fields (TYPE_TEXT_FLAG_AUTO_COMPLETE) also suppress the keyboard's own suggestions and typo correction to avoid competing with the target app.
+
+## Gesture safety
 
 Long-press accents are cancelled when the pointer leaves the pressed key area. Repeat delete stops when the pointer leaves the delete key or the input view detaches. Background photo bitmaps are downsampled and released when the keyboard view detaches.
 
@@ -59,7 +61,7 @@ Classic Light, QWERTY, standard width, one-handed Off, 248dp height, 18sp labels
 2. Swipe/glide typing with path decoding.
 3. Split and floating keyboard modes.
 4. Custom per-key theme editor, artwork per key, custom keys and custom rows.
-5. Emoji search, recent emoji, GIFs and stickers.
+5. Emoji search, GIFs and stickers.
 6. Voice input, handwriting and translation.
 7. Calculator/notepad/conversion panels.
 8. Custom sound packs, key trails, animated pets and other decoration effects.
