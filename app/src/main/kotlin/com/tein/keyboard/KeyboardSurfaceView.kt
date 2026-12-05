@@ -89,6 +89,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         privacyMode = enabled
         if (enabled) {
             clipboardMode = false
+            emojiMode = false
             clipboardItems = emptyList()
             clipboardScroll = 0
         }
