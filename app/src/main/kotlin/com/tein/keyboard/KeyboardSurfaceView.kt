@@ -543,7 +543,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val shape = prefString(KeyboardPrefs.SHAPE, "Rounded")
         val radius = when (shape) {
             "Pill" -> rect.height() / 2f
-            "Squircle" -> dp((prefInt(KeyboardPrefs.KEY_RADIUS, 9) + 4).coerceIn(6, 22).toFloat())
+            "Squircle" -> dp((prefInt(KeyboardPrefs.KEY_RADIUS, 13) + 4).coerceIn(6, 22).toFloat())
             "Square" -> dp(3f)
             "Flat" -> dp(4f)
             else -> dp(prefInt(KeyboardPrefs.KEY_RADIUS, 9).coerceIn(4, 18).toFloat())
@@ -648,14 +648,13 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             else -> Typeface.DEFAULT
         }
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = sp(
-            when {
-                key.action == "SPACE" -> 9f
-                key.action != "CHAR" -> 14f
-                key.label.length > 2 -> 12f
-                else -> prefInt(KeyboardPrefs.TEXT_SIZE, 18).toFloat()
-            }
-        )
+        val baseTextSize = when {
+            key.action == "SPACE" -> 9f
+            key.action != "CHAR" -> 14f
+            key.label.length > 2 -> 12f
+            else -> prefInt(KeyboardPrefs.TEXT_SIZE, 18).toFloat()
+        }
+        textPaint.textSize = sp(baseTextSize * if (themePreview) 0.58f else 1f)
         val label = when {
             key.action == "CHAR" && shifted && key.value.length == 1 && key.value[0].isLetter() ->
                 key.label.uppercase()
