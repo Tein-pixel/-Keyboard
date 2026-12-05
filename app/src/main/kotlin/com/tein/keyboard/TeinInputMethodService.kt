@@ -73,6 +73,7 @@ class TeinInputMethodService : InputMethodService(),
         keyboardView?.setPrivacyMode(secureField)
         keyboardView?.setLayoutMode(resolveLayoutMode(info))
         keyboardView?.setSpacebarLabel(resolveLanguageLabel())
+        keyboardView?.setShowSwitcher(shouldOfferSwitchingToNextInputMethod())
         keyboardView?.setClipboardItems(if (secureField) emptyList() else ClipboardStore.all(this))
         keyboardView?.updateHeight()
         updateShiftState(info)
@@ -82,6 +83,7 @@ class TeinInputMethodService : InputMethodService(),
     override fun onCurrentInputMethodSubtypeChanged(newSubtype: InputMethodSubtype) {
         super.onCurrentInputMethodSubtypeChanged(newSubtype)
         keyboardView?.setSpacebarLabel(resolveLanguageLabel(newSubtype))
+        keyboardView?.setShowSwitcher(shouldOfferSwitchingToNextInputMethod())
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
