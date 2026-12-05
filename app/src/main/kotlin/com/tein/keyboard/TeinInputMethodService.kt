@@ -11,10 +11,13 @@ import android.media.AudioManager
 import android.os.Build
 import android.text.InputType
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.InputMethodSubtype
 import android.inputmethodservice.InputMethodService
 
 class TeinInputMethodService : InputMethodService(),
@@ -76,6 +79,11 @@ class TeinInputMethodService : InputMethodService(),
         syncClipboardListener()
     }
 
+    override fun onCurrentInputMethodSubtypeChanged(newSubtype: InputMethodSubtype) {
+        super.onCurrentInputMethodSubtypeChanged(newSubtype)
+        keyboardView?.setSpacebarLabel(resolveLanguageLabel(newSubtype))
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         inputViewActive = false
         syncClipboardListener()
@@ -117,8 +125,11 @@ class TeinInputMethodService : InputMethodService(),
         }
     }
 
-    private fun resolveLanguageLabel(): String {
-        val locale = currentInputMethodSubtype?.locale.orEmpty()
+    private fun resolveLanguageLabel(
+        subtype: InputMethodSubtype? = (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .currentInputMethodSubtype
+    ): String {
+        val locale = subtype?.locale.orEmpty()
         return when {
             locale.startsWith("id", ignoreCase = true) -> "Indonesia"
             locale.startsWith("en", ignoreCase = true) -> "English (US)"
@@ -214,16 +225,20 @@ class TeinInputMethodService : InputMethodService(),
 
         when (action) {
             "CHAR" -> {
-                connection.commitText(value, 1)
+                commitText(connection, value)
                 updateShiftState(currentInputEditorInfo)
             }
             "SPACE" -> {
-                connection.commitText(" ", 1)
+                commitText(connection, " ")
                 updateShiftState(currentInputEditorInfo)
             }
             "DELETE" -> {
                 try {
-                    connection.deleteSurroundingTextInCodePoints(1, 0)
+                    if (currentInputEditorInfo?.inputType == EditorInfo.TYPE_NULL) {
+                        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                    } else {
+                        connection.deleteSurroundingTextInCodePoints(1, 0)
+                    }
                 } catch (_: Exception) {
                     connection.deleteSurroundingText(1, 0)
                 }
@@ -238,14 +253,26 @@ class TeinInputMethodService : InputMethodService(),
             "EMOJI" -> keyboardView?.toggleEmoji()
             "PASTE" -> {
                 if (!secureField) {
-                    connection.commitText(value, 1)
+                    commitText(connection, value)
                     updateShiftState(currentInputEditorInfo)
                 }
             }
         }
     }
 
+    private fun commitText(connection: InputConnection, value: String) {
+        if (currentInputEditorInfo?.inputType == EditorInfo.TYPE_NULL) {
+            value.forEach { sendKeyChar(it) }
+        } else {
+            connection.commitText(value, 1)
+        }
+    }
+
     private fun performEnter(connection: InputConnection) {
+        if (currentInputEditorInfo?.inputType == EditorInfo.TYPE_NULL) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            return
+        }
         val info = currentInputEditorInfo
         val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
         val noEnterAction = info?.imeOptions?.and(EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
