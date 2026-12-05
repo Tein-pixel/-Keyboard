@@ -151,7 +151,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         if (symbolsMode) {
             rows.add("1234567890".map { KeyboardKey(it.toString()) })
-            rows.add(listOf("@", "#", "$", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
+            rows.add(listOf("@", "#", "¤", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
             rows.add(listOf("=", "/", ":", ";", "!", "?", "'", "*").map { KeyboardKey(it) })
         } else {
             rows.add("qwertyuiop".map { KeyboardKey(it.toString()) })
@@ -461,10 +461,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     fun updateHeight() {
-        val params = layoutParams ?: LayoutParams(
-            LayoutParams.MATCH_PARENT,
-            (KeyboardPrefs.heightDp(context) * density).toInt()
-        )
+        val params = layoutParams ?: return
         params.height = (KeyboardPrefs.heightDp(context) * density).toInt()
         layoutParams = params
         invalidate()
