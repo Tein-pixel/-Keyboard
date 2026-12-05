@@ -46,12 +46,13 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        val resultData = data ?: return
+        val uri = resultData.data ?: return
 
         when (requestCode) {
             REQUEST_BACKGROUND_IMAGE -> {
                 try {
-                    val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    val flags = resultData.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
                     contentResolver.takePersistableUriPermission(uri, flags)
                     prefs.edit().putString(KeyboardPrefs.BACKGROUND_IMAGE, uri.toString()).apply()
                     preview?.refresh()
