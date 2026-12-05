@@ -62,6 +62,7 @@ class TeinInputMethodService : InputMethodService(),
         secureField = isPasswordInput(attribute)
         keyboardView?.setPrivacyMode(secureField)
         keyboardView?.setLayoutMode(resolveLayoutMode(attribute))
+        keyboardView?.setKeyboardLayout(KeyboardPrefs.string(this, KeyboardPrefs.LAYOUT, "QWERTY"))
         keyboardView?.setSpacebarLabel(resolveLanguageLabel())
         syncClipboardListener()
     }
@@ -72,11 +73,13 @@ class TeinInputMethodService : InputMethodService(),
         secureField = isPasswordInput(info)
         keyboardView?.setPrivacyMode(secureField)
         keyboardView?.setLayoutMode(resolveLayoutMode(info))
+        keyboardView?.setKeyboardLayout(KeyboardPrefs.string(this, KeyboardPrefs.LAYOUT, "QWERTY"))
         keyboardView?.setSpacebarLabel(resolveLanguageLabel())
         keyboardView?.setShowSwitcher(shouldOfferSwitchingToNextInputMethod())
         keyboardView?.setClipboardItems(if (secureField) emptyList() else ClipboardStore.all(this))
         keyboardView?.updateHeight()
         updateShiftState(info)
+        refreshSuggestions()
         syncClipboardListener()
     }
 
@@ -84,6 +87,21 @@ class TeinInputMethodService : InputMethodService(),
         super.onCurrentInputMethodSubtypeChanged(newSubtype)
         keyboardView?.setSpacebarLabel(resolveLanguageLabel(newSubtype))
         keyboardView?.setShowSwitcher(shouldOfferSwitchingToNextInputMethod())
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(
+            oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd
+        )
+        updateShiftState(currentInputEditorInfo)
+        refreshSuggestions()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -107,6 +125,10 @@ class TeinInputMethodService : InputMethodService(),
         if (key == KeyboardPrefs.CLIPBOARD || key == KeyboardPrefs.THEME) {
             keyboardView?.setClipboardItems(if (secureField) emptyList() else ClipboardStore.all(this))
         }
+        if (key == KeyboardPrefs.LAYOUT) {
+            keyboardView?.setKeyboardLayout(KeyboardPrefs.string(this, KeyboardPrefs.LAYOUT, "QWERTY"))
+        }
+        if (key == KeyboardPrefs.SUGGESTIONS || key == KeyboardPrefs.AUTO_CORRECT) refreshSuggestions()
     }
 
     private fun resolveLayoutMode(info: EditorInfo?): String {
@@ -138,6 +160,39 @@ class TeinInputMethodService : InputMethodService(),
             locale.isNotBlank() -> locale.replace('_', '-')
             else -> "English (US)"
         }
+    }
+
+    private fun activeLanguageTag(): String {
+        val subtype = (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .currentInputMethodSubtype
+        return subtype?.locale?.takeIf { it.isNotBlank() } ?: "en_US"
+    }
+
+    private fun refreshSuggestions() {
+        if (secureField ||
+            !inputViewActive ||
+            !KeyboardPrefs.bool(this, KeyboardPrefs.SUGGESTIONS, true) ||
+            resolveLayoutMode(currentInputEditorInfo) != "TEXT"
+        ) {
+            keyboardView?.setSuggestions(emptyList())
+            return
+        }
+
+        val before = currentInputConnection?.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        val token = before.takeLastWhile { it.isLetter() }
+        keyboardView?.setSuggestions(SuggestionEngine.suggestions(token, activeLanguageTag()))
+    }
+
+    private fun applySuggestion(value: String) {
+        if (secureField) return
+        val connection = currentInputConnection ?: return
+        val before = connection.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        val token = before.takeLastWhile { it.isLetter() }
+        if (token.isEmpty()) return
+        connection.deleteSurroundingText(token.length, 0)
+        commitText(connection, value)
+        updateShiftState(currentInputEditorInfo)
+        refreshSuggestions()
     }
 
     private fun updateShiftState(info: EditorInfo?) {
@@ -233,10 +288,24 @@ class TeinInputMethodService : InputMethodService(),
             "CHAR" -> {
                 commitText(connection, value)
                 updateShiftState(currentInputEditorInfo)
+                refreshSuggestions()
             }
             "SPACE" -> {
                 val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_CLASS_TEXT
                 val isPlainTextField = resolveLayoutMode(currentInputEditorInfo) == "TEXT"
+                val before = connection.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+                val word = before.takeLastWhile { it.isLetter() }
+                val correction = if (
+                    !secureField &&
+                    isPlainTextField &&
+                    KeyboardPrefs.bool(this, KeyboardPrefs.AUTO_CORRECT, true)
+                ) SuggestionEngine.correction(word, activeLanguageTag()) else null
+
+                if (correction != null && word.isNotEmpty()) {
+                    connection.deleteSurroundingText(word.length, 0)
+                    commitText(connection, correction)
+                }
+
                 val previous = connection.getTextBeforeCursor(1, 0)?.toString()
                 val usePeriod = !secureField &&
                     isPlainTextField &&
@@ -251,6 +320,7 @@ class TeinInputMethodService : InputMethodService(),
                     commitText(connection, " ")
                 }
                 updateShiftState(currentInputEditorInfo)
+                refreshSuggestions()
             }
             "DELETE" -> {
                 try {
@@ -263,18 +333,32 @@ class TeinInputMethodService : InputMethodService(),
                     connection.deleteSurroundingText(1, 0)
                 }
                 updateShiftState(currentInputEditorInfo)
+                refreshSuggestions()
             }
-            "ENTER" -> performEnter(connection)
+            "ENTER" -> {
+                performEnter(connection)
+                refreshSuggestions()
+            }
             "CLIPBOARD" -> {
                 if (!secureField && KeyboardPrefs.bool(this, KeyboardPrefs.CLIPBOARD, false)) {
                     keyboardView?.toggleClipboard(ClipboardStore.all(this))
                 }
             }
             "EMOJI" -> keyboardView?.toggleEmoji()
+            "SUGGEST" -> applySuggestion(value)
+            "CURSOR_LEFT" -> {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT)
+                refreshSuggestions()
+            }
+            "CURSOR_RIGHT" -> {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT)
+                refreshSuggestions()
+            }
             "PASTE" -> {
                 if (!secureField) {
                     commitText(connection, value)
                     updateShiftState(currentInputEditorInfo)
+                    refreshSuggestions()
                 }
             }
         }
