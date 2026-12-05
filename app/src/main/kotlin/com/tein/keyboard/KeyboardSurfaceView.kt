@@ -146,6 +146,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         settings.edit()
             .putString(KeyboardPrefs.RECENT_EMOJI, updated.joinToString("|"))
             .apply()
+        invalidate()
     }
 
     private fun visibleEmojiRows(): Int =
@@ -939,6 +940,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 "NEXT" -> onKeyAction?.invoke("NEXT", "")
                 "EMOJI" -> {
                     emojiMode = true
+                    selectedEmojiCategory = 0
+                    emojiScroll = 0
                     invalidate()
                 }
             }
@@ -1125,6 +1128,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         interactionHandler.removeCallbacks(longPressRunnable)
         deleteRepeatActive = false
         deleteWasRepeated = false
+        emojiDragging = false
         longPressPopupVisible = false
         cachedBackgroundBitmap?.recycle()
         cachedBackgroundBitmap = null
