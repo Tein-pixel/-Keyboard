@@ -8,6 +8,10 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
@@ -26,6 +30,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private val settings = KeyboardPrefs.prefs(context)
     private var shifted = false
+    private var capsLocked = false
+    private var lastShiftTap = 0L
+    private var keyboardLayout = "QWERTY"
+    private var suggestions: List<String> = emptyList()
     private var symbolsMode = false
     private var layoutMode = "TEXT"
     private var spacebarLabel = "English (US)"
@@ -41,6 +49,37 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var pressedKey: KeyboardKey? = null
     private var pressScale = 1f
     private var pressAnimator: ValueAnimator? = null
+    private val interactionHandler = Handler(Looper.getMainLooper())
+    private var deleteRepeatActive = false
+    private var deleteWasRepeated = false
+    private var spaceCursorActive = false
+    private var lastSpaceCursorX = 0f
+    private var longPressPopupVisible = false
+    private var longPressOptions: List<String> = emptyList()
+    private var longPressBounds = RectF()
+    private var longPressKey: KeyboardKey? = null
+
+    private val deleteRepeatRunnable = object : Runnable {
+        override fun run() {
+            if (!deleteRepeatActive) return
+            deleteWasRepeated = true
+            onKeyAction?.invoke("DELETE", "")
+            interactionHandler.postDelayed(this, 65L)
+        }
+    }
+
+    private val longPressRunnable = Runnable {
+        val key = pressedKey ?: return@Runnable
+        if (key.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
+            val variants = accentVariants(key.value)
+            if (variants.size > 1) {
+                longPressOptions = variants
+                longPressKey = key
+                longPressPopupVisible = true
+                invalidate()
+            }
+        }
+    }
 
     private val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -68,7 +107,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
     private fun toolbarVisible(): Boolean =
         prefBool(KeyboardPrefs.TOOLBAR, false) ||
-            (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false))
+            (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false)) ||
+            (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) ||
+            (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true))
 
     private fun opacityFactor(): Float {
         val transparency = prefInt(KeyboardPrefs.TRANSPARENCY, 0).coerceIn(0, 90)
@@ -92,6 +133,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             emojiMode = false
             clipboardItems = emptyList()
             clipboardScroll = 0
+            suggestions = emptyList()
+            longPressPopupVisible = false
         }
         invalidate()
     }
@@ -103,7 +146,21 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     fun setShifted(enabled: Boolean) {
-        shifted = enabled
+        shifted = capsLocked || enabled
+        invalidate()
+    }
+
+    fun setKeyboardLayout(layout: String) {
+        keyboardLayout = layout.uppercase().takeIf {
+            it in setOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK", "COLEMAK")
+        } ?: "QWERTY"
+        invalidate()
+    }
+
+    fun setSuggestions(items: List<String>) {
+        suggestions = if (privacyMode || !prefBool(KeyboardPrefs.SUGGESTIONS, true)) {
+            emptyList()
+        } else items.take(3)
         invalidate()
     }
 
@@ -133,7 +190,11 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val save = canvas.save()
         canvas.scale(pressScale, pressScale, width / 2f, height / 2f)
 
-        val palette = ThemePalettes.get(prefString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME))
+        val palette = ThemePalettes.resolve(
+            context,
+            prefString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME),
+            prefString(KeyboardPrefs.THEME_MODE, "System")
+        )
         val inset = dp(3f)
         val panel = RectF(inset, inset, width - inset, height - inset)
 
@@ -207,10 +268,17 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             rows.add(listOf("@", "#", "\$", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
             rows.add(listOf("=", "/", ":", ";", "!", "?", "'", "*").map { KeyboardKey(it) })
         } else {
-            rows.add(charRow("qwertyuiop"))
-            rows.add(charRow("asdfghjkl"))
-            val third = mutableListOf(KeyboardKey("⇧", action = "SHIFT", weight = 1.45f))
-            "zxcvbnm".forEach { third.add(KeyboardKey(it.toString())) }
+            val alphaRows = when (keyboardLayout) {
+                "AZERTY" -> listOf("azertyuiop", "qsdfghjklm", "wxcvbn")
+                "QWERTZ" -> listOf("qwertzuiop", "asdfghjkl", "yxcvbnm")
+                "DVORAK" -> listOf("',.pyfgcrl", "aoeuidhtns", "qjkxbmwvz")
+                "COLEMAK" -> listOf("qwfpgjluy", "arstdhneio", "zxcvbkm")
+                else -> listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+            }
+            rows.add(charRow(alphaRows[0]))
+            rows.add(charRow(alphaRows[1]))
+            val third = mutableListOf(KeyboardKey(if (capsLocked) "⇪" else "⇧", action = "SHIFT", weight = 1.45f))
+            alphaRows[2].forEach { third.add(KeyboardKey(it.toString())) }
             third.add(KeyboardKey("⌫", action = "DELETE", weight = 1.45f))
             rows.add(third)
         }
@@ -283,8 +351,36 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             canvas.drawText("▤", dp(24f), y, textPaint)
         }
         if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) {
-            canvas.drawText("☺", dp(72f), y, textPaint)
+            canvas.drawText("☺", dp(70f), y, textPaint)
         }
+
+        val suggestionLeft = dp(104f)
+        val suggestionRight = width - dp(if (switcherAvailable) 104f else 54f)
+        if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true) &&
+            suggestions.isNotEmpty() && suggestionRight > suggestionLeft
+        ) {
+            val cell = (suggestionRight - suggestionLeft) / 3f
+            textPaint.textSize = sp(14f)
+            suggestions.forEachIndexed { index, word ->
+                val centerX = suggestionLeft + cell * (index + 0.5f)
+                canvas.drawText(word, centerX, y, textPaint)
+                if (index < 2) {
+                    linePaint.color = scaledAlpha(palette.outline, 110)
+                    linePaint.strokeWidth = dp(1f)
+                    canvas.drawLine(
+                        suggestionLeft + cell * (index + 1f), dp(7f),
+                        suggestionLeft + cell * (index + 1f), toolbarHeight - dp(7f),
+                        linePaint
+                    )
+                }
+            }
+        } else if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true)) {
+            textPaint.textSize = sp(11f)
+            textPaint.color = scaledAlpha(palette.text, 140)
+            canvas.drawText(spacebarLabel, (suggestionLeft + suggestionRight) / 2f, y, textPaint)
+        }
+
+        textPaint.color = palette.text
         textPaint.textSize = sp(16f)
         if (switcherAvailable) canvas.drawText("🌐", width - dp(72f), y, textPaint)
         canvas.drawText("⚙", width - dp(24f), y, textPaint)
@@ -306,7 +402,43 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         keyPaint.shader = null
         keyPaint.style = Paint.Style.FILL
 
-        if (style == "Glass" || palette.glass) {
+        if (style == "Raised" || palette.raised) {
+            keyPaint.color = scaledAlpha(Color.BLACK, 65)
+            canvas.drawRoundRect(
+                RectF(rect.left, rect.top + dp(2f), rect.right, rect.bottom + dp(2f)),
+                radius, radius, keyPaint
+            )
+            keyPaint.color = scaledAlpha(fill, 250)
+            canvas.drawRoundRect(rect, radius, radius, keyPaint)
+            linePaint.color = scaledAlpha(Color.WHITE, 90)
+            linePaint.strokeWidth = dp(1f)
+            canvas.drawLine(rect.left + radius, rect.top + dp(1f), rect.right - radius, rect.top + dp(1f), linePaint)
+        } else if (style == "Metal") {
+            keyPaint.shader = LinearGradient(
+                rect.left, rect.top, rect.left, rect.bottom,
+                intArrayOf(
+                    scaledAlpha(Color.WHITE, 190),
+                    scaledAlpha(fill, 245),
+                    scaledAlpha(Color.BLACK, 40)
+                ),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(rect, radius, radius, keyPaint)
+            keyPaint.shader = null
+            linePaint.color = scaledAlpha(palette.outline, 180)
+            linePaint.style = Paint.Style.STROKE
+            linePaint.strokeWidth = dp(1f)
+            canvas.drawRoundRect(rect, radius, radius, linePaint)
+            linePaint.style = Paint.Style.FILL
+        } else if (style == "Gradient") {
+            keyPaint.shader = LinearGradient(
+                rect.left, rect.top, rect.left, rect.bottom,
+                intArrayOf(scaledAlpha(fill, 240), scaledAlpha(palette.accent, 170)),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(rect, radius, radius, keyPaint)
+            keyPaint.shader = null
+        } else if (style == "Glass" || palette.glass) {
             val factor = opacityFactor()
             keyPaint.shader = LinearGradient(
                 rect.left, rect.top, rect.left, rect.bottom,
@@ -340,6 +472,13 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         }
 
         textPaint.color = palette.text
+        textPaint.typeface = when (prefString(KeyboardPrefs.KEY_FONT, "System")) {
+            "Rounded" -> Typeface.create("sans-serif-rounded", Typeface.NORMAL)
+            "Serif" -> Typeface.SERIF
+            "Monospace" -> Typeface.MONOSPACE
+            "Bold" -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            else -> Typeface.DEFAULT
+        }
         textPaint.textAlign = Paint.Align.CENTER
         textPaint.textSize = sp(
             when {
