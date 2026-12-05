@@ -4,11 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.content.SharedPreferences
 import android.media.AudioManager
 import android.os.Build
+import android.text.InputType
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
@@ -23,6 +24,7 @@ class TeinInputMethodService : InputMethodService(),
     private lateinit var clipboardManager: ClipboardManager
     private lateinit var audioManager: AudioManager
     private var secureField = false
+    private var inputViewActive = false
     private var clipboardListenerRegistered = false
 
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
@@ -35,7 +37,6 @@ class TeinInputMethodService : InputMethodService(),
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         KeyboardPrefs.prefs(this).registerOnSharedPreferenceChangeListener(this)
-        syncClipboardListener()
     }
 
     override fun onCreateInputView(): View {
@@ -57,19 +58,32 @@ class TeinInputMethodService : InputMethodService(),
         super.onStartInput(attribute, restarting)
         secureField = isPasswordInput(attribute)
         keyboardView?.setPrivacyMode(secureField)
+        keyboardView?.setLayoutMode(resolveLayoutMode(attribute))
+        keyboardView?.setSpacebarLabel(resolveLanguageLabel())
         syncClipboardListener()
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        inputViewActive = true
+        secureField = isPasswordInput(info)
         keyboardView?.setPrivacyMode(secureField)
-        keyboardView?.setShifted(true)
+        keyboardView?.setLayoutMode(resolveLayoutMode(info))
+        keyboardView?.setSpacebarLabel(resolveLanguageLabel())
         keyboardView?.setClipboardItems(if (secureField) emptyList() else ClipboardStore.all(this))
         keyboardView?.updateHeight()
+        updateShiftState(info)
         syncClipboardListener()
     }
 
+    override fun onFinishInputView(finishingInput: Boolean) {
+        inputViewActive = false
+        syncClipboardListener()
+        super.onFinishInputView(finishingInput)
+    }
+
     override fun onDestroy() {
+        inputViewActive = false
         KeyboardPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(this)
         setClipboardListenerEnabled(false)
         keyboardView = null
@@ -85,6 +99,51 @@ class TeinInputMethodService : InputMethodService(),
         }
     }
 
+    private fun resolveLayoutMode(info: EditorInfo?): String {
+        val inputType = info?.inputType ?: InputType.TYPE_CLASS_TEXT
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+
+        return when (inputClass) {
+            InputType.TYPE_CLASS_NUMBER -> "NUMBER"
+            InputType.TYPE_CLASS_PHONE -> "PHONE"
+            InputType.TYPE_CLASS_TEXT -> when (variation) {
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> "EMAIL"
+                InputType.TYPE_TEXT_VARIATION_URI -> "URL"
+                else -> "TEXT"
+            }
+            else -> "TEXT"
+        }
+    }
+
+    private fun resolveLanguageLabel(): String {
+        val locale = currentInputMethodSubtype?.locale.orEmpty()
+        return when {
+            locale.startsWith("id", ignoreCase = true) -> "Indonesia"
+            locale.startsWith("en", ignoreCase = true) -> "English (US)"
+            locale.isNotBlank() -> locale.replace('_', '-')
+            else -> "English (US)"
+        }
+    }
+
+    private fun updateShiftState(info: EditorInfo?) {
+        val inputType = info?.inputType ?: return
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        if (inputClass != InputType.TYPE_CLASS_TEXT) {
+            keyboardView?.setShifted(false)
+            return
+        }
+
+        val requestedCaps = inputType and (
+            InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+                InputType.TYPE_TEXT_FLAG_CAP_WORDS or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            )
+        val capsMode = currentInputConnection?.getCursorCapsMode(requestedCaps) ?: 0
+        keyboardView?.setShifted(capsMode != 0)
+    }
+
     private fun isPasswordInput(info: EditorInfo?): Boolean {
         if (info == null) return false
         val inputType = info.inputType
@@ -94,8 +153,8 @@ class TeinInputMethodService : InputMethodService(),
         return when (inputClass) {
             EditorInfo.TYPE_CLASS_TEXT ->
                 variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD ||
-                variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                    variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                    variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD
             EditorInfo.TYPE_CLASS_NUMBER ->
                 variation == EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD
             else -> false
@@ -113,12 +172,18 @@ class TeinInputMethodService : InputMethodService(),
     }
 
     private fun syncClipboardListener() {
-        val enabled = KeyboardPrefs.bool(this, KeyboardPrefs.CLIPBOARD, false) && !secureField
+        val enabled =
+            inputViewActive &&
+                !secureField &&
+                KeyboardPrefs.bool(this, KeyboardPrefs.CLIPBOARD, false)
         setClipboardListenerEnabled(enabled)
     }
 
     private fun captureClipboardIfAllowed() {
-        if (secureField || !KeyboardPrefs.bool(this, KeyboardPrefs.CLIPBOARD, false)) return
+        if (!inputViewActive || secureField ||
+            !KeyboardPrefs.bool(this, KeyboardPrefs.CLIPBOARD, false)
+        ) return
+
         val clip: ClipData = clipboardManager.primaryClip ?: return
         if (clip.itemCount <= 0) return
         val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return
@@ -127,21 +192,42 @@ class TeinInputMethodService : InputMethodService(),
     }
 
     private fun handleKeyAction(action: String, value: String) {
+        when (action) {
+            "SETTINGS" -> {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            }
+            "NEXT" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) switchToNextInputMethod(false)
+                return
+            }
+            "CLEAR_CLIPBOARD" -> {
+                ClipboardStore.clear(this)
+                keyboardView?.setClipboardItems(emptyList())
+                keyboardView?.closeClipboardPanel()
+                return
+            }
+        }
+
         val connection: InputConnection = currentInputConnection ?: return
         performOptionalFeedback()
 
         when (action) {
             "CHAR" -> {
                 connection.commitText(value, 1)
-                if (value.length == 1 && value[0].isLetter()) keyboardView?.setShifted(false)
+                updateShiftState(currentInputEditorInfo)
             }
-            "SPACE" -> connection.commitText(" ", 1)
+            "SPACE" -> {
+                connection.commitText(" ", 1)
+                updateShiftState(currentInputEditorInfo)
+            }
             "DELETE" -> {
                 try {
                     connection.deleteSurroundingTextInCodePoints(1, 0)
                 } catch (_: Exception) {
                     connection.deleteSurroundingText(1, 0)
                 }
+                updateShiftState(currentInputEditorInfo)
             }
             "ENTER" -> performEnter(connection)
             "CLIPBOARD" -> {
@@ -150,17 +236,11 @@ class TeinInputMethodService : InputMethodService(),
                 }
             }
             "EMOJI" -> keyboardView?.toggleEmoji()
-            "PASTE" -> connection.commitText(value, 1)
-            "CLEAR_CLIPBOARD" -> {
-                ClipboardStore.clear(this)
-                keyboardView?.setClipboardItems(emptyList())
-                keyboardView?.toggleClipboard(emptyList())
-            }
-            "SETTINGS" -> {
-                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-            "NEXT" -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) switchToNextInputMethod(false)
+            "PASTE" -> {
+                if (!secureField) {
+                    connection.commitText(value, 1)
+                    updateShiftState(currentInputEditorInfo)
+                }
             }
         }
     }
@@ -170,7 +250,8 @@ class TeinInputMethodService : InputMethodService(),
         val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
         val noEnterAction = info?.imeOptions?.and(EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
         if (!noEnterAction && action != EditorInfo.IME_ACTION_NONE &&
-            action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+            action != EditorInfo.IME_ACTION_UNSPECIFIED
+        ) {
             connection.performEditorAction(action)
         } else {
             connection.commitText("\n", 1)
