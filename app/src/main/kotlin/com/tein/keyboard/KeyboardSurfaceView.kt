@@ -114,8 +114,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private fun toolbarVisible(): Boolean =
         prefBool(KeyboardPrefs.TOOLBAR, false) ||
             (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false)) ||
-            (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) ||
-            (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true))
+            (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false))
+
+    private fun smartbarVisible(): Boolean =
+        toolbarVisible() || (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true))
 
     private fun opacityFactor(): Float {
         val transparency = prefInt(KeyboardPrefs.TRANSPARENCY, 0).coerceIn(0, 90)
@@ -276,7 +278,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     private fun drawKeyboard(canvas: Canvas, palette: ThemePalette) {
-        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
+        val toolbarHeight = if (smartbarVisible()) dp(32f) else 0f
         if (toolbarHeight > 0f) drawToolbar(canvas, palette, toolbarHeight)
 
         val rows = buildRows()
@@ -395,16 +397,17 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         val (contentLeft, contentWidth) = contentBounds()
         val contentRight = contentLeft + contentWidth
-        if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false)) {
+        val showToolbar = toolbarVisible()
+        if (showToolbar && !privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false)) {
             canvas.drawText("▤", contentLeft + dp(24f), y, textPaint)
         }
-        if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) {
+        if (showToolbar && !privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) {
             canvas.drawText("☺", contentLeft + dp(70f), y, textPaint)
         }
 
         val compactSmartbar = contentWidth < dp(340f)
-        val leftInset = dp(if (compactSmartbar) 86f else 104f)
-        val rightInset = dp(if (switcherAvailable) {
+        val leftInset = if (!showToolbar) dp(12f) else dp(if (compactSmartbar) 86f else 104f)
+        val rightInset = if (!showToolbar) dp(12f) else dp(if (switcherAvailable) {
             if (compactSmartbar) 88f else 104f
         } else {
             if (compactSmartbar) 48f else 54f
@@ -444,10 +447,12 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             canvas.drawText(spacebarLabel, (suggestionLeft + suggestionRight) / 2f, y, textPaint)
         }
 
-        textPaint.color = palette.text
-        textPaint.textSize = sp(16f)
-        if (switcherAvailable) canvas.drawText("🌐", contentRight - dp(72f), y, textPaint)
-        canvas.drawText("⚙", contentRight - dp(24f), y, textPaint)
+        if (showToolbar) {
+            textPaint.color = palette.text
+            textPaint.textSize = sp(16f)
+            if (switcherAvailable) canvas.drawText("🌐", contentRight - dp(72f), y, textPaint)
+            canvas.drawText("⚙", contentRight - dp(24f), y, textPaint)
+        }
     }
 
     private fun drawKey(canvas: Canvas, rect: RectF, key: KeyboardKey, palette: ThemePalette) {
@@ -708,7 +713,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     private fun keyBounds(): List<Pair<KeyboardKey, RectF>> {
-        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
+        val toolbarHeight = if (smartbarVisible()) dp(32f) else 0f
         val rows = buildRows()
         val top = dp(7f) + toolbarHeight
         val bottom = dp(7f)
@@ -768,24 +773,26 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             return
         }
 
-        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
+        val toolbarHeight = if (smartbarVisible()) dp(32f) else 0f
         if (toolbarHeight > 0f && y < toolbarHeight) {
             val (contentLeft, contentWidth) = contentBounds()
             val contentRight = contentLeft + contentWidth
+            val showToolbar = toolbarVisible()
             val compactSmartbar = contentWidth < dp(340f)
-            val leftInset = dp(if (compactSmartbar) 86f else 104f)
-            val rightInset = dp(if (switcherAvailable) {
+            val leftInset = if (!showToolbar) dp(12f) else dp(if (compactSmartbar) 86f else 104f)
+            val rightInset = if (!showToolbar) dp(12f) else dp(if (switcherAvailable) {
                 if (compactSmartbar) 88f else 104f
             } else {
                 if (compactSmartbar) 48f else 54f
             })
             val suggestionLeft = contentLeft + leftInset
             val suggestionRight = contentRight - rightInset
-            if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) &&
+
+            if (showToolbar && !privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) &&
                 x >= contentLeft && x < contentLeft + dp(48f)
             ) {
                 onKeyAction?.invoke("CLIPBOARD", "")
-            } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
+            } else if (showToolbar && !privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
                 x >= contentLeft + dp(48f) && x < contentLeft + dp(96f)
             ) {
                 onKeyAction?.invoke("EMOJI", "")
@@ -795,9 +802,11 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 val cellWidth = (suggestionRight - suggestionLeft) / suggestions.size
                 val index = ((x - suggestionLeft) / cellWidth).toInt().coerceIn(0, suggestions.lastIndex)
                 suggestions.getOrNull(index)?.let { onKeyAction?.invoke("SUGGEST", it) }
-            } else if (switcherAvailable && x >= contentRight - dp(96f) && x <= contentRight - dp(48f)) {
+            } else if (showToolbar && switcherAvailable &&
+                x >= contentRight - dp(96f) && x <= contentRight - dp(48f)
+            ) {
                 onKeyAction?.invoke("NEXT", "")
-            } else if (x > contentRight - dp(48f)) {
+            } else if (showToolbar && x > contentRight - dp(48f)) {
                 onKeyAction?.invoke("SETTINGS", "")
             }
             return
