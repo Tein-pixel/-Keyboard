@@ -7,9 +7,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -52,6 +54,14 @@ class MainActivity : Activity() {
         }
         scroll.addView(root)
         setContentView(scroll)
+        if (Build.VERSION.SDK_INT >= 35) {
+            scroll.setOnApplyWindowInsetsListener { _, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                root.setPadding(dp(18), dp(24) + bars.top, dp(18), dp(34) + bars.bottom)
+                insets
+            }
+            scroll.requestApplyInsets()
+        }
 
         addText("TEIN KEYBOARD", 12, accent, true)
         addText("Simple by default. Yours when customized.", 25, mainText, true)
