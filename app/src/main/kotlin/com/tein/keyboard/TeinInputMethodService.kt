@@ -168,8 +168,14 @@ class TeinInputMethodService : InputMethodService(),
         return subtype?.locale?.takeIf { it.isNotBlank() } ?: "en_US"
     }
 
+    private fun editorOwnsCompletion(info: EditorInfo?): Boolean {
+        if (info == null) return false
+        return info.inputType and InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE != 0
+    }
+
     private fun refreshSuggestions() {
         if (secureField ||
+            editorOwnsCompletion(currentInputEditorInfo) ||
             !inputViewActive ||
             !KeyboardPrefs.bool(this, KeyboardPrefs.SUGGESTIONS, true) ||
             resolveLayoutMode(currentInputEditorInfo) != "TEXT"
@@ -307,6 +313,7 @@ class TeinInputMethodService : InputMethodService(),
                 val word = before.takeLastWhile { it.isLetter() }
                 val correction = if (
                     !secureField &&
+                    !editorOwnsCompletion(currentInputEditorInfo) &&
                     isPlainTextField &&
                     KeyboardPrefs.bool(this, KeyboardPrefs.AUTO_CORRECT, true)
                 ) SuggestionEngine.correction(word, activeLanguageTag()) else null
