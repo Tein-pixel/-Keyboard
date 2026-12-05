@@ -1,10 +1,10 @@
-# Tein Keyboard V2
+# Tein Keyboard V2.1
 
 Keyboard Android native yang ringan, offline, dan dapat dikustomisasi. Aplikasi memakai Android Input Method Framework (IME), bukan WebView atau keyboard simulasi.
 
-## Status V2
+## Status V2.1
 
-Source V2 telah disusun pada branch main. Versi aplikasi: 2.0.0 (versionCode 2). Source sudah ditinjau secara statis, tetapi belum menjalani Gradle build, instalasi, atau pengujian perangkat. Checklist QA ada di docs/QA_CHECKLIST.md.
+Source V2 telah disusun pada branch main. Versi aplikasi: 2.1.0 (versionCode 3). Source sudah ditinjau secara statis, tetapi belum menjalani Gradle build, instalasi, atau pengujian perangkat. Checklist QA ada di docs/QA_CHECKLIST.md.
 
 ## Fitur V2 yang tersedia di source
 
@@ -22,7 +22,7 @@ Source V2 telah disusun pada branch main. Versi aplikasi: 2.0.0 (versionCode 2).
 - Smartbar dengan suggestion bar, akses clipboard, emoji, pengaturan, dan pergantian IME.
 - Saran kata offline dari seed lexicon Indonesia/Inggris dan koreksi typo umum yang terbatas.
 - Kapitalisasi otomatis, double-space period, double-tap Shift untuk caps lock, long-press aksen Latin, repeat backspace, serta geser spacebar untuk menggerakkan kursor.
-- Clipboard history lokal opsional, panel emoji sederhana, number row, suara, dan haptic feedback.
+- Clipboard history lokal opsional, panel emoji dengan 6 kategori dan riwayat emoji terbaru lokal, number row, suara, dan haptic feedback.
 - Ekspor/impor preferensi melalui file JSON. Isi clipboard tidak ikut diekspor.
 
 ## Default
@@ -33,7 +33,7 @@ Tampilan awal sengaja sederhana: Classic Light, QWERTY, tombol rounded-filled, t
 
 Suggestion/autocorrect V2 memakai daftar kata bawaan kecil untuk Indonesia dan Inggris, bukan kamus penuh. Koreksi otomatis hanya memakai pasangan typo eksplisit; tidak menggunakan model bahasa besar dan tidak mengirim teks ke server. Glide/swipe typing antarkey, prediksi kontekstual yang matang, serta kamus bahasa lengkap belum tersedia.
 
-Long-press aksen hanya menyediakan beberapa varian Latin umum. Mode satu tangan tersedia; floating dan split keyboard belum tersedia. Emoji panel masih berupa grid sederhana, belum memiliki pencarian, GIF, atau sticker.
+Long-press aksen hanya menyediakan beberapa varian Latin umum. Mode satu tangan tersedia; floating dan split keyboard belum tersedia. Panel emoji memiliki 6 kategori, riwayat emoji terbaru lokal, dan scroll pada grid; pencarian, GIF, serta sticker belum tersedia.
 
 ## Privasi dan permission
 
@@ -51,7 +51,7 @@ Android 10 tidak menyediakan API system backdrop blur seperti RenderEffect yang 
 
 ## Belum termasuk
 
-Glide/swipe typing, kamus lengkap dan prediksi kontekstual, layout split/floating, editor tema per tombol, gambar/artwork per tombol, custom key/row editor, emoji search/recent, GIF/sticker, voice typing, handwriting, translation, calculator/notepad tools, custom sound packs, dan aksesibilitas virtual-key nodes untuk TalkBack belum diimplementasikan.
+Glide/swipe typing, kamus lengkap dan prediksi kontekstual, layout split/floating, editor tema per tombol, gambar/artwork per tombol, custom key/row editor, emoji search, GIF/sticker, voice typing, handwriting, translation, calculator/notepad tools, custom sound packs, dan aksesibilitas virtual-key nodes untuk TalkBack belum diimplementasikan.
 
 ## Toolchain
 
@@ -72,7 +72,7 @@ Task Gradle: :app:assembleDebug
 
 APK debug: app/build/outputs/apk/debug/app-debug.apk
 
-Tidak ada build atau workflow yang dijalankan dalam update V2 ini.
+Tidak ada build atau workflow yang dijalankan dalam update V2.1 ini.
 
 ## Aktivasi
 
@@ -84,6 +84,6 @@ Tidak ada build atau workflow yang dijalankan dalam update V2 ini.
 
 ## Dokumentasi
 
-- docs/FEATURES.md — matriks fitur source V2 dan yang belum tersedia.
+- docs/FEATURES.md — matriks fitur source V2.1 dan yang belum tersedia.
 - docs/ARCHITECTURE.md — arsitektur, input, rendering, dan privasi.
 - docs/QA_CHECKLIST.md — pengujian sebelum menyebut APK stabil.
