@@ -1003,12 +1003,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     invalidate()
                 } else if (emojiMode && abs(event.y - emojiTouchStartY) > dp(12f)) {
                     emojiDragging = true
-                    val rowsMoved = ((emojiTouchStartY - event.y) / dp(34f)).roundToInt()
-                    val maxScrollRows = ((emojisForSelectedCategory().size - visibleEmojiRows() * 8)
-                        .coerceAtLeast(0) + 7) / 8
-                    emojiScroll = (((emojiScrollStart / 8) + rowsMoved)
-                        .coerceIn(0, maxScrollRows)) * 8
-                    invalidate()
+                    if (emojiTouchStartY >= dp(82f)) {
+                        val rowsMoved = ((emojiTouchStartY - event.y) / dp(34f)).roundToInt()
+                        val maxScrollRows = ((emojisForSelectedCategory().size - visibleEmojiRows() * 8)
+                            .coerceAtLeast(0) + 7) / 8
+                        emojiScroll = (((emojiScrollStart / 8) + rowsMoved)
+                            .coerceIn(0, maxScrollRows)) * 8
+                        invalidate()
+                    }
                 } else if (pressedKey?.action == "SPACE" &&
                     prefBool(KeyboardPrefs.SPACE_CURSOR, true) && !clipboardMode && !emojiMode
                 ) {
