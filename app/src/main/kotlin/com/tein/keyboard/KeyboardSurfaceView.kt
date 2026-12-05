@@ -61,8 +61,6 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var longPressPopupVisible = false
     private var longPressOptions: List<String> = emptyList()
     private var longPressBounds = RectF()
-    private var longPressKey: KeyboardKey? = null
-
     private val deleteRepeatRunnable = object : Runnable {
         override fun run() {
             if (!deleteRepeatActive) return
@@ -72,15 +70,16 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         }
     }
 
-    private val longPressRunnable = Runnable {
-        val key = pressedKey ?: return@Runnable
-        if (key.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
-            val variants = accentVariants(key.value)
-            if (variants.size > 1) {
-                longPressOptions = variants
-                longPressKey = key
-                longPressPopupVisible = true
-                invalidate()
+    private val longPressRunnable = object : Runnable {
+        override fun run() {
+            val key = pressedKey ?: return
+            if (key.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
+                val variants = accentVariants(key.value)
+                if (variants.size > 1) {
+                    longPressOptions = variants
+                    longPressPopupVisible = true
+                    invalidate()
+                }
             }
         }
     }
@@ -840,7 +839,6 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                     lastSpaceCursorX = event.x
                 }
                 if (pressedKey?.action == "CHAR" && prefBool(KeyboardPrefs.LONG_PRESS_PREVIEW, true)) {
-                    longPressKey = pressedKey
                     longPressBounds = keyBounds().firstOrNull { it.first == pressedKey }?.second ?: RectF()
                     interactionHandler.postDelayed(longPressRunnable, 360L)
                 }
