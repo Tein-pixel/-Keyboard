@@ -236,10 +236,10 @@ class TeinInputMethodService : InputMethodService(),
             }
             "SPACE" -> {
                 val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_CLASS_TEXT
-                val isTextField = (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                val isPlainTextField = resolveLayoutMode(currentInputEditorInfo) == "TEXT"
                 val previous = connection.getTextBeforeCursor(1, 0)?.toString()
                 val usePeriod = !secureField &&
-                    isTextField &&
+                    isPlainTextField &&
                     KeyboardPrefs.bool(this, KeyboardPrefs.DOUBLE_SPACE_PERIOD, true) &&
                     previous == " " &&
                     inputType != EditorInfo.TYPE_NULL
