@@ -203,7 +203,6 @@ class MainActivity : Activity() {
         addSpace(16)
         addExpandableSection("Tampilan") { body ->
             addSelectRow(body, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
-            addSelectRow(body, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
             addDivider(body)
             addSelectRow(body, "Bentuk tombol", listOf("Rounded", "Squircle", "Pill", "Square", "Flat"), KeyboardPrefs.SHAPE, "Rounded")
             addDivider(body)
@@ -429,7 +428,7 @@ class MainActivity : Activity() {
             android.R.layout.simple_spinner_item,
             options
         ) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View =
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
                 TextView(this@MainActivity).apply {
                     text = options[position]
                     textSize = 13f
