@@ -20,6 +20,8 @@ object KeyboardPrefs {
     const val KEY_GAP = "key_gap"
     const val KEY_RADIUS = "key_radius"
     const val ANIMATION_SPEED = "animation_speed"
+    const val AUTO_CAPITALIZATION = "auto_capitalization"
+    const val DOUBLE_SPACE_PERIOD = "double_space_period"
 
     const val DEFAULT_THEME = "Classic Light"
 
