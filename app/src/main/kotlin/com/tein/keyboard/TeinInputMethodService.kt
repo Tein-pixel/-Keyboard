@@ -177,7 +177,7 @@ class TeinInputMethodService : InputMethodService(),
         if (secureField ||
             editorOwnsCompletion(currentInputEditorInfo) ||
             !inputViewActive ||
-            !KeyboardPrefs.bool(this, KeyboardPrefs.SUGGESTIONS, true) ||
+            !KeyboardPrefs.bool(this, KeyboardPrefs.SUGGESTIONS, false) ||
             resolveLayoutMode(currentInputEditorInfo) != "TEXT"
         ) {
             keyboardView?.setSuggestions(emptyList())
@@ -315,7 +315,7 @@ class TeinInputMethodService : InputMethodService(),
                     !secureField &&
                     !editorOwnsCompletion(currentInputEditorInfo) &&
                     isPlainTextField &&
-                    KeyboardPrefs.bool(this, KeyboardPrefs.AUTO_CORRECT, true)
+                    KeyboardPrefs.bool(this, KeyboardPrefs.AUTO_CORRECT, false)
                 ) SuggestionEngine.correction(word, activeLanguageTag()) else null
 
                 if (correction != null && word.isNotEmpty()) {
@@ -326,7 +326,7 @@ class TeinInputMethodService : InputMethodService(),
                 val previous = connection.getTextBeforeCursor(1, 0)?.toString()
                 val usePeriod = !secureField &&
                     isPlainTextField &&
-                    KeyboardPrefs.bool(this, KeyboardPrefs.DOUBLE_SPACE_PERIOD, true) &&
+                    KeyboardPrefs.bool(this, KeyboardPrefs.DOUBLE_SPACE_PERIOD, false) &&
                     previous == " " &&
                     inputType != EditorInfo.TYPE_NULL
 
@@ -335,6 +335,19 @@ class TeinInputMethodService : InputMethodService(),
                     commitText(connection, ". ")
                 } else {
                     commitText(connection, " ")
+                }
+                updateShiftState(currentInputEditorInfo)
+                refreshSuggestions()
+            }
+            "DELETE_WORD" -> {
+                if (currentInputEditorInfo?.inputType == EditorInfo.TYPE_NULL) {
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                } else {
+                    val before = connection.getTextBeforeCursor(256, 0)?.toString().orEmpty()
+                    val trailingSpaces = before.takeLastWhile { it.isWhitespace() }
+                    val word = before.dropLast(trailingSpaces.length).takeLastWhile { !it.isWhitespace() }
+                    val removeCount = (word + trailingSpaces).codePointCount(0, word.length + trailingSpaces.length)
+                    if (removeCount > 0) connection.deleteSurroundingTextInCodePoints(removeCount, 0)
                 }
                 updateShiftState(currentInputEditorInfo)
                 refreshSuggestions()
