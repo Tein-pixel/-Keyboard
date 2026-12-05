@@ -265,7 +265,7 @@ class MainActivity : Activity() {
         val search = EditText(this).apply {
             hint = "Cari tema..."
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setTextColor(mainTextColor)
             setHintTextColor(mutedTextColor)
             background = rounded(cardColor, 15, dividerColor)
