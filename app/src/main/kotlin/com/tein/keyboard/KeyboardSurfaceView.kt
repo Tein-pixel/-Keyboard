@@ -257,7 +257,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             canvas.drawText("☺", dp(72f), y, textPaint)
         }
         textPaint.textSize = dp(16f)
-        canvas.drawText("◎", width - dp(72f), y, textPaint)
+        canvas.drawText("🌐", width - dp(72f), y, textPaint)
         canvas.drawText("⚙", width - dp(24f), y, textPaint)
     }
 
@@ -420,12 +420,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         if (toolbarHeight > 0f && y < toolbarHeight) {
             if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) && x < dp(48f)) {
                 onKeyAction?.invoke("CLIPBOARD", "")
-            } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) && x < dp(96f)) {
+            } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
+                x >= dp(48f) && x < dp(96f)
+            ) {
                 onKeyAction?.invoke("EMOJI", "")
+            } else if (x >= width - dp(96f) && x <= width - dp(48f)) {
+                onKeyAction?.invoke("NEXT", "")
             } else if (x > width - dp(48f)) {
                 onKeyAction?.invoke("SETTINGS", "")
-            } else {
-                onKeyAction?.invoke("NEXT", "")
             }
             return
         }
