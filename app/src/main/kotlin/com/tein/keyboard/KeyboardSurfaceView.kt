@@ -386,15 +386,17 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         textPaint.textSize = sp(15f)
         textPaint.textAlign = Paint.Align.CENTER
 
+        val (contentLeft, contentWidth) = contentBounds()
+        val contentRight = contentLeft + contentWidth
         if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false)) {
-            canvas.drawText("▤", dp(24f), y, textPaint)
+            canvas.drawText("▤", contentLeft + dp(24f), y, textPaint)
         }
         if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) {
-            canvas.drawText("☺", dp(70f), y, textPaint)
+            canvas.drawText("☺", contentLeft + dp(70f), y, textPaint)
         }
 
-        val suggestionLeft = dp(104f)
-        val suggestionRight = width - dp(if (switcherAvailable) 104f else 54f)
+        val suggestionLeft = contentLeft + dp(104f)
+        val suggestionRight = contentRight - dp(if (switcherAvailable) 104f else 54f)
         if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true) &&
             suggestions.isNotEmpty() && suggestionRight > suggestionLeft
         ) {
@@ -421,8 +423,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         textPaint.color = palette.text
         textPaint.textSize = sp(16f)
-        if (switcherAvailable) canvas.drawText("🌐", width - dp(72f), y, textPaint)
-        canvas.drawText("⚙", width - dp(24f), y, textPaint)
+        if (switcherAvailable) canvas.drawText("🌐", contentRight - dp(72f), y, textPaint)
+        canvas.drawText("⚙", contentRight - dp(24f), y, textPaint)
     }
 
     private fun drawKey(canvas: Canvas, rect: RectF, key: KeyboardKey, palette: ThemePalette) {
@@ -688,12 +690,16 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
         if (toolbarHeight > 0f && y < toolbarHeight) {
-            val suggestionLeft = dp(104f)
-            val suggestionRight = width - dp(if (switcherAvailable) 104f else 54f)
-            if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) && x < dp(48f)) {
+            val (contentLeft, contentWidth) = contentBounds()
+            val contentRight = contentLeft + contentWidth
+            val suggestionLeft = contentLeft + dp(104f)
+            val suggestionRight = contentRight - dp(if (switcherAvailable) 104f else 54f)
+            if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) &&
+                x >= contentLeft && x < contentLeft + dp(48f)
+            ) {
                 onKeyAction?.invoke("CLIPBOARD", "")
             } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
-                x >= dp(48f) && x < dp(96f)
+                x >= contentLeft + dp(48f) && x < contentLeft + dp(96f)
             ) {
                 onKeyAction?.invoke("EMOJI", "")
             } else if (!privacyMode && suggestions.isNotEmpty() &&
@@ -702,9 +708,9 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 val cellWidth = (suggestionRight - suggestionLeft) / 3f
                 val index = ((x - suggestionLeft) / cellWidth).toInt().coerceIn(0, 2)
                 suggestions.getOrNull(index)?.let { onKeyAction?.invoke("SUGGEST", it) }
-            } else if (switcherAvailable && x >= width - dp(96f) && x <= width - dp(48f)) {
+            } else if (switcherAvailable && x >= contentRight - dp(96f) && x <= contentRight - dp(48f)) {
                 onKeyAction?.invoke("NEXT", "")
-            } else if (x > width - dp(48f)) {
+            } else if (x > contentRight - dp(48f)) {
                 onKeyAction?.invoke("SETTINGS", "")
             }
             return
