@@ -3,6 +3,7 @@ package com.tein.keyboard
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -35,6 +36,25 @@ class MainActivity : Activity() {
     private val mutedText = Color.rgb(154, 168, 193)
     private val accent = Color.rgb(133, 168, 255)
     private val separator = Color.rgb(43, 54, 75)
+
+    companion object {
+        private const val REQUEST_BACKGROUND_IMAGE = 2101
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_BACKGROUND_IMAGE || resultCode != RESULT_OK) return
+        val uri: Uri = data?.data ?: return
+        try {
+            val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            contentResolver.takePersistableUriPermission(uri, flags)
+            prefs.edit().putString(KeyboardPrefs.BACKGROUND_IMAGE, uri.toString()).apply()
+            preview?.refresh()
+            Toast.makeText(this, "Latar gambar diterapkan", Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, "Izin membaca gambar tidak dapat disimpan", Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,6 +144,27 @@ class MainActivity : Activity() {
         addDivider(appearance)
         addSliderRow(appearance, "Radius tombol", KeyboardPrefs.KEY_RADIUS, 4, 18, 9, " dp")
         root.addView(appearance)
+
+        addSectionTitle("Latar keyboard")
+        val backgroundGroup = group()
+        backgroundGroup.addView(label(
+            "Gunakan gambar dari perangkat sebagai latar. Gambar dipilih melalui pemilih dokumen Android.",
+            12, mutedText, false
+        ))
+        backgroundGroup.addView(actionButton("Pilih gambar latar") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            startActivityForResult(intent, REQUEST_BACKGROUND_IMAGE)
+        })
+        backgroundGroup.addView(actionButton("Hapus gambar latar") {
+            prefs.edit().remove(KeyboardPrefs.BACKGROUND_IMAGE).apply()
+            preview?.refresh()
+            Toast.makeText(this, "Latar gambar dihapus", Toast.LENGTH_SHORT).show()
+        })
+        root.addView(backgroundGroup)
 
         addSectionTitle("Layout dan posisi")
         val layoutGroup = group()
