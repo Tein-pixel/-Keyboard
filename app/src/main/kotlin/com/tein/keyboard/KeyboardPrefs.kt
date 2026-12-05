@@ -5,9 +5,14 @@ import android.content.Context
 object KeyboardPrefs {
     const val FILE = "tein_keyboard_settings"
     const val THEME = "theme"
+    const val THEME_MODE = "theme_mode"
     const val SHAPE = "shape"
     const val KEY_STYLE = "key_style"
+    const val KEY_FONT = "key_font"
     const val HEIGHT = "height"
+    const val WIDTH_SCALE = "width_scale"
+    const val ONE_HANDED = "one_handed"
+    const val LAYOUT = "layout"
     const val TRANSPARENCY = "transparency"
     const val TEXT_SIZE = "text_size"
     const val TOOLBAR = "toolbar"
@@ -22,6 +27,11 @@ object KeyboardPrefs {
     const val ANIMATION_SPEED = "animation_speed"
     const val AUTO_CAPITALIZATION = "auto_capitalization"
     const val DOUBLE_SPACE_PERIOD = "double_space_period"
+    const val SUGGESTIONS = "suggestions"
+    const val AUTO_CORRECT = "auto_correct"
+    const val SPACE_CURSOR = "space_cursor"
+    const val LONG_PRESS_PREVIEW = "long_press_preview"
+    const val KEY_REPEAT = "key_repeat"
 
     const val DEFAULT_THEME = "Classic Light"
 
@@ -39,4 +49,7 @@ object KeyboardPrefs {
 
     fun heightDp(context: Context): Int =
         int(context, HEIGHT, 248).coerceIn(190, 330)
+
+    fun widthScale(context: Context): Int =
+        int(context, WIDTH_SCALE, 100).coerceIn(65, 100)
 }
