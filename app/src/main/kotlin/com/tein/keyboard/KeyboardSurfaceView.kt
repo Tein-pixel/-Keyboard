@@ -10,6 +10,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Handler
@@ -308,6 +309,61 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val panel = RectF(panelLeft, inset, panelRight, height - inset)
 
         val hasPhotoBackground = if (themePreview) false else drawPhotoBackground(canvas, panel)
+
+        // Built-in ambient color field keeps glass keys readable even when no
+        // custom photo wallpaper has been selected.
+        if (palette.glass && !hasPhotoBackground) {
+            val glassSave = canvas.save()
+            val glassClip = Path().apply {
+                addRoundRect(panel, dp(18f), dp(18f), Path.Direction.CW)
+            }
+            canvas.clipPath(glassClip)
+            panelPaint.shader = LinearGradient(
+                panel.left, panel.top, panel.right, panel.bottom,
+                intArrayOf(
+                    Color.rgb(42, 104, 145),
+                    Color.rgb(18, 39, 68),
+                    Color.rgb(35, 35, 73)
+                ),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(panel, panelPaint)
+            panelPaint.shader = RadialGradient(
+                panel.left + panel.width() * 0.24f,
+                panel.top + panel.height() * 0.28f,
+                dp(132f),
+                intArrayOf(
+                    Color.argb(118, 111, 205, 255),
+                    Color.argb(38, 91, 159, 233),
+                    Color.TRANSPARENT
+                ),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(
+                panel.left + panel.width() * 0.24f,
+                panel.top + panel.height() * 0.28f,
+                dp(132f), panelPaint
+            )
+            panelPaint.shader = RadialGradient(
+                panel.right - panel.width() * 0.18f,
+                panel.bottom - panel.height() * 0.16f,
+                dp(124f),
+                intArrayOf(
+                    Color.argb(94, 151, 126, 255),
+                    Color.argb(28, 110, 117, 238),
+                    Color.TRANSPARENT
+                ),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(
+                panel.right - panel.width() * 0.18f,
+                panel.bottom - panel.height() * 0.16f,
+                dp(124f), panelPaint
+            )
+            panelPaint.shader = null
+            canvas.restoreToCount(glassSave)
+        }
+
         panelPaint.shader = null
         panelPaint.color = scaledAlpha(palette.background, if (hasPhotoBackground) 150 else 255)
         canvas.drawRoundRect(panel, dp(18f), dp(18f), panelPaint)
