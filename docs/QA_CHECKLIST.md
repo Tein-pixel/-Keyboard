@@ -19,7 +19,7 @@ No Gradle build or device test has been run for this V2 update. Mark each item o
 - [ ] Cursor caps mode and optional capitalization behave correctly.
 - [ ] Double-tap Shift toggles caps lock and a later tap releases it.
 - [ ] Double-space period works only in ordinary text input.
-- [ ] Seed suggestions appear, are centered and replace the current word.
+- [ ] Seed suggestions appear, are centered and replace the current word.\n- [ ] Fields with TYPE_TEXT_FLAG_AUTO_COMPLETE suppress keyboard suggestions and typo correction.
 - [ ] Only explicit typo-map entries are auto-corrected.
 - [ ] Numeric, decimal, phone, email and URL fields show suitable layouts and avoid text corrections.
 - [ ] Spacebar slide moves the cursor; normal tap still inserts a space.
