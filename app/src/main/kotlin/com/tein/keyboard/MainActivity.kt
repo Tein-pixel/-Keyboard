@@ -70,7 +70,12 @@ class MainActivity : Activity() {
 
         val previewGroup = group()
         previewGroup.addView(label("LIVE PREVIEW", 11, accent, true))
-        val previewView = KeyboardSurfaceView(this)
+        val previewView = KeyboardSurfaceView(this).apply {
+            setLayoutMode("TEXT")
+            setKeyboardLayout(KeyboardPrefs.string(this@MainActivity, KeyboardPrefs.LAYOUT, "QWERTY"))
+            setSpacebarLabel("English (US)")
+            setShowSwitcher(true)
+        }
         preview = previewView
         previewGroup.addView(
             previewView,
@@ -99,11 +104,17 @@ class MainActivity : Activity() {
         val appearance = group()
         addSelectRow(appearance, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
         addDivider(appearance)
+        addSelectRow(appearance, "Mode terang/gelap", listOf("System", "Light", "Dark"), KeyboardPrefs.THEME_MODE, "System")
+        addDivider(appearance)
         addSelectRow(appearance, "Bentuk tombol", listOf("Rounded", "Squircle", "Pill", "Square", "Flat"), KeyboardPrefs.SHAPE, "Rounded")
         addDivider(appearance)
-        addSelectRow(appearance, "Gaya tombol", listOf("Filled", "Glass", "Outline", "Minimal"), KeyboardPrefs.KEY_STYLE, "Filled")
+        addSelectRow(appearance, "Gaya tombol", listOf("Filled", "Glass", "Outline", "Minimal", "Raised", "Metal", "Gradient"), KeyboardPrefs.KEY_STYLE, "Filled")
+        addDivider(appearance)
+        addSelectRow(appearance, "Font tombol", listOf("System", "Rounded", "Serif", "Monospace", "Bold"), KeyboardPrefs.KEY_FONT, "System")
         addDivider(appearance)
         addSliderRow(appearance, "Tinggi keyboard", KeyboardPrefs.HEIGHT, 190, 330, 248, " dp")
+        addDivider(appearance)
+        addSliderRow(appearance, "Lebar keyboard", KeyboardPrefs.WIDTH_SCALE, 65, 100, 100, "%")
         addDivider(appearance)
         addSliderRow(appearance, "Transparansi", KeyboardPrefs.TRANSPARENCY, 0, 90, 0, "%")
         addDivider(appearance)
@@ -114,6 +125,13 @@ class MainActivity : Activity() {
         addSliderRow(appearance, "Radius tombol", KeyboardPrefs.KEY_RADIUS, 4, 18, 9, " dp")
         root.addView(appearance)
 
+        addSectionTitle("Layout dan posisi")
+        val layoutGroup = group()
+        addSelectRow(layoutGroup, "Layout huruf", listOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK", "COLEMAK"), KeyboardPrefs.LAYOUT, "QWERTY")
+        addDivider(layoutGroup)
+        addSelectRow(layoutGroup, "Mode satu tangan", listOf("Off", "Left", "Right"), KeyboardPrefs.ONE_HANDED, "Off")
+        root.addView(layoutGroup)
+
         addSectionTitle("Fitur keyboard")
         val features = group()
         addSwitchRow(features, "Toolbar", "Akses ke clipboard, emoji, perpindahan keyboard dan pengaturan.", KeyboardPrefs.TOOLBAR, false)
@@ -123,6 +141,8 @@ class MainActivity : Activity() {
         addSwitchRow(features, "Panel emoji", "Tampilkan panel emoji saat mengetik.", KeyboardPrefs.EMOJI, false)
         addDivider(features)
         addSwitchRow(features, "Baris angka", "Tampilkan angka di atas huruf.", KeyboardPrefs.NUMBER_ROW, false)
+        addDivider(features)
+        addSwitchRow(features, "Suggestion bar", "Saran kata offline sederhana untuk Indonesia dan Inggris.", KeyboardPrefs.SUGGESTIONS, true)
         root.addView(features)
 
         addSectionTitle("Interaksi")
@@ -130,6 +150,14 @@ class MainActivity : Activity() {
         addSwitchRow(interaction, "Kapitalisasi otomatis", "Huruf awal kalimat mengikuti aturan input aplikasi.", KeyboardPrefs.AUTO_CAPITALIZATION, true)
         addDivider(interaction)
         addSwitchRow(interaction, "Titik otomatis", "Dua spasi berturut-turut menjadi titik dan spasi.", KeyboardPrefs.DOUBLE_SPACE_PERIOD, true)
+        addDivider(interaction)
+        addSwitchRow(interaction, "Autocorrect offline", "Koreksi typo umum dari daftar lokal; cakupan kata masih terbatas.", KeyboardPrefs.AUTO_CORRECT, true)
+        addDivider(interaction)
+        addSwitchRow(interaction, "Geser spacebar untuk kursor", "Geser kiri/kanan di tombol spasi untuk memindahkan kursor.", KeyboardPrefs.SPACE_CURSOR, true)
+        addDivider(interaction)
+        addSwitchRow(interaction, "Long-press aksen", "Tekan lama huruf vokal untuk memilih karakter beraksen.", KeyboardPrefs.LONG_PRESS_PREVIEW, true)
+        addDivider(interaction)
+        addSwitchRow(interaction, "Repeat backspace", "Tahan tombol hapus untuk menghapus berulang.", KeyboardPrefs.KEY_REPEAT, true)
         addDivider(interaction)
         addSwitchRow(interaction, "Animasi tombol", "Animasi tekan yang ringan.", KeyboardPrefs.ANIMATIONS, true)
         addDivider(interaction)
