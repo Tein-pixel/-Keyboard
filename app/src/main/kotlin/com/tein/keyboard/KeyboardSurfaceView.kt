@@ -160,7 +160,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val rows = buildRows()
         val top = dp(7f) + toolbarHeight
         val bottom = dp(7f)
-        val gap = dp(5f)
+        val gap = dp(prefInt(KeyboardPrefs.KEY_GAP, 5).coerceIn(2, 10).toFloat())
         val rowHeight = (height - top - bottom - gap * (rows.size - 1)) / rows.size
         var y = top
 
@@ -266,10 +266,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         val shape = prefString(KeyboardPrefs.SHAPE, "Rounded")
         val radius = when (shape) {
             "Pill" -> rect.height() / 2f
-            "Squircle" -> dp(13f)
+            "Squircle" -> dp((prefInt(KeyboardPrefs.KEY_RADIUS, 9) + 4).coerceIn(6, 22).toFloat())
             "Square" -> dp(3f)
             "Flat" -> dp(4f)
-            else -> dp(9f)
+            else -> dp(prefInt(KeyboardPrefs.KEY_RADIUS, 9).coerceIn(4, 18).toFloat())
         }
         val special = key.action != "CHAR" && key.action != "SPACE"
         val fill = if (special) palette.keyAlt else palette.key
@@ -520,7 +520,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         if (!prefBool(KeyboardPrefs.ANIMATIONS, true)) return
         pressAnimator?.cancel()
         pressAnimator = ValueAnimator.ofFloat(1f, 0.992f, 1f).apply {
-            duration = 100L
+            duration = prefInt(KeyboardPrefs.ANIMATION_SPEED, 100).coerceIn(60, 240).toLong()
             addUpdateListener {
                 pressScale = it.animatedValue as Float
                 postInvalidateOnAnimation()
