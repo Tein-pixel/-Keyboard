@@ -169,6 +169,8 @@ class MainActivity : Activity() {
         root.addView(title)
 
         addThemeModeSelector()
+        addSpace(8)
+        addThemeQuickPresets(root)
         addSpace(12)
 
         val previewView = KeyboardSurfaceView(this).apply {
@@ -192,16 +194,15 @@ class MainActivity : Activity() {
             "Aktifkan" to {
                 startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
             },
-            "Pilih default" to {
+            "Pilih keyboard" to {
                 val manager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 manager.showInputMethodPicker()
             }
         )
 
         addSpace(16)
-        addExpandableSection("Tampilan", true) { body ->
-            addThemeQuickPresets(body)
-            addDivider(body)
+        addExpandableSection("Tampilan") { body ->
+            addSelectRow(body, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
             addSelectRow(body, "Tema", ThemePalettes.names, KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
             addDivider(body)
             addSelectRow(body, "Bentuk tombol", listOf("Rounded", "Squircle", "Pill", "Square", "Flat"), KeyboardPrefs.SHAPE, "Rounded")
