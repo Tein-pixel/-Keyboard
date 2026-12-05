@@ -402,8 +402,15 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             canvas.drawText("☺", contentLeft + dp(70f), y, textPaint)
         }
 
-        val suggestionLeft = contentLeft + dp(104f)
-        val suggestionRight = contentRight - dp(if (switcherAvailable) 104f else 54f)
+        val compactSmartbar = contentWidth < dp(340f)
+        val leftInset = dp(if (compactSmartbar) 86f else 104f)
+        val rightInset = dp(if (switcherAvailable) {
+            if (compactSmartbar) 88f else 104f
+        } else {
+            if (compactSmartbar) 48f else 54f
+        })
+        val suggestionLeft = contentLeft + leftInset
+        val suggestionRight = contentRight - rightInset
         if (!privacyMode && prefBool(KeyboardPrefs.SUGGESTIONS, true) &&
             suggestions.isNotEmpty() && suggestionRight > suggestionLeft
         ) {
@@ -411,7 +418,16 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             textPaint.textSize = sp(14f)
             suggestions.forEachIndexed { index, word ->
                 val centerX = suggestionLeft + cell * (index + 0.5f)
+                val cellRect = RectF(
+                    suggestionLeft + cell * index + dp(2f),
+                    dp(1f),
+                    suggestionLeft + cell * (index + 1) - dp(2f),
+                    toolbarHeight - dp(1f)
+                )
+                val savedCanvas = canvas.save()
+                canvas.clipRect(cellRect)
                 canvas.drawText(word, centerX, y, textPaint)
+                canvas.restoreToCount(savedCanvas)
                 if (index < suggestions.lastIndex) {
                     linePaint.color = scaledAlpha(palette.outline, 110)
                     linePaint.strokeWidth = dp(1f)
@@ -756,8 +772,15 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         if (toolbarHeight > 0f && y < toolbarHeight) {
             val (contentLeft, contentWidth) = contentBounds()
             val contentRight = contentLeft + contentWidth
-            val suggestionLeft = contentLeft + dp(104f)
-            val suggestionRight = contentRight - dp(if (switcherAvailable) 104f else 54f)
+            val compactSmartbar = contentWidth < dp(340f)
+            val leftInset = dp(if (compactSmartbar) 86f else 104f)
+            val rightInset = dp(if (switcherAvailable) {
+                if (compactSmartbar) 88f else 104f
+            } else {
+                if (compactSmartbar) 48f else 54f
+            })
+            val suggestionLeft = contentLeft + leftInset
+            val suggestionRight = contentRight - rightInset
             if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) &&
                 x >= contentLeft && x < contentLeft + dp(48f)
             ) {
