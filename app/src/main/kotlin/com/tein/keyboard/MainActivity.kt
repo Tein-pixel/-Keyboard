@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private lateinit var pageContent: LinearLayout
     private lateinit var bottomNav: LinearLayout
     private lateinit var themeGrid: LinearLayout
+    private lateinit var themeCategoryRow: LinearLayout
 
     private var activeTab = "keyboard"
     private var themeQuery = ""
@@ -193,7 +194,9 @@ class MainActivity : Activity() {
         val titleStack = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleStack.addView(label("Pratinjau langsung", 16, mainTextColor, true))
         val modeLabel = if (isDark) "Gelap" else "Terang"
-        titleStack.addView(label("Liquid Glass  ·  " + modeLabel, 12, mutedTextColor, false))
+        val activeTheme = prefs.getString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
+            ?: KeyboardPrefs.DEFAULT_THEME
+        titleStack.addView(label(activeTheme + "  ·  " + modeLabel, 12, mutedTextColor, false))
         header.addView(titleStack, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(tag("V5", accentSoft, accentColor))
         hero.addView(header)
@@ -274,19 +277,11 @@ class MainActivity : Activity() {
         pageContent.addView(search, LinearLayout.LayoutParams(-1, dp(48)))
         search.setText(themeQuery)
 
-        val categories = horizontalRow()
-        listOf("Semua", "Glass", "Gelap", "Terang", "Warna").forEach { category ->
-            val chip = categoryChip(category, themeCategory == category) {
-                themeCategory = category
-                updateThemeGrid()
-            }
-            categories.addView(chip, LinearLayout.LayoutParams(-2, dp(38)).apply {
-                rightMargin = dp(7)
-            })
-        }
+        themeCategoryRow = horizontalRow()
+        renderThemeCategories()
         val horizontal = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            addView(categories)
+            addView(themeCategoryRow)
         }
         pageContent.addView(horizontal, LinearLayout.LayoutParams(-1, dp(48)).apply {
             topMargin = dp(8)
@@ -307,8 +302,23 @@ class MainActivity : Activity() {
         updateThemeGrid()
     }
 
+    private fun renderThemeCategories() {
+        if (!::themeCategoryRow.isInitialized) return
+        themeCategoryRow.removeAllViews()
+        listOf("Semua", "Glass", "Gelap", "Terang", "Warna").forEach { category ->
+            themeCategoryRow.addView(
+                categoryChip(category, themeCategory == category) {
+                    themeCategory = category
+                    updateThemeGrid()
+                },
+                LinearLayout.LayoutParams(-2, dp(38)).apply { rightMargin = dp(7) }
+            )
+        }
+    }
+
     private fun updateThemeGrid() {
         if (!::themeGrid.isInitialized) return
+        renderThemeCategories()
         themeGrid.removeAllViews()
         val query = themeQuery.trim().lowercase()
         val names = ThemePalettes.names.filter { name ->
@@ -356,9 +366,7 @@ class MainActivity : Activity() {
     private fun themeCard(name: String): View {
         val selectedName = prefs.getString(KeyboardPrefs.THEME, KeyboardPrefs.DEFAULT_THEME)
             ?: KeyboardPrefs.DEFAULT_THEME
-        val selected = selectedName == name ||
-            (selectedName == "Liquid Glass" && name == "Liquid Glass Light") ||
-            (selectedName == "Transparent" && name == "Transparent Light")
+        val selected = selectedName == name
 
         val card = makeCard(dp(8)).apply {
             isClickable = true
