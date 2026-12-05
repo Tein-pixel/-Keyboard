@@ -55,6 +55,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     }
 
     private fun dp(value: Float) = value * density
+    private fun sp(value: Float) = value * resources.displayMetrics.scaledDensity
     private fun prefBool(key: String, default: Boolean) = settings.getBoolean(key, default)
     private fun prefInt(key: String, default: Int) = settings.getInt(key, default)
     private fun prefString(key: String, default: String) = settings.getString(key, default) ?: default
@@ -254,7 +255,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private fun drawToolbar(canvas: Canvas, palette: ThemePalette, toolbarHeight: Float) {
         val y = toolbarHeight / 2f + dp(5f)
         textPaint.color = palette.text
-        textPaint.textSize = dp(15f)
+        textPaint.textSize = sp(15f)
         textPaint.textAlign = Paint.Align.CENTER
 
         if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false)) {
@@ -263,7 +264,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false)) {
             canvas.drawText("☺", dp(72f), y, textPaint)
         }
-        textPaint.textSize = dp(16f)
+        textPaint.textSize = sp(16f)
         if (switcherAvailable) canvas.drawText("🌐", width - dp(72f), y, textPaint)
         canvas.drawText("⚙", width - dp(24f), y, textPaint)
     }
@@ -319,7 +320,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         textPaint.color = palette.text
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = dp(
+        textPaint.textSize = sp(
             when {
                 key.action == "SPACE" -> 9f
                 key.action != "CHAR" -> 14f
@@ -356,7 +357,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 )
                 textPaint.color = palette.text
                 textPaint.textAlign = Paint.Align.LEFT
-                textPaint.textSize = dp(12f)
+                textPaint.textSize = sp(12f)
                 canvas.drawText(item.replace("\n", " ").take(70), dp(18f), y + rowHeight / 2f + dp(4f), textPaint)
             }
         }
@@ -374,7 +375,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             val y = startY + row * cellHeight + cellHeight / 2f + dp(8f)
             if (y < height) {
                 textPaint.textAlign = Paint.Align.CENTER
-                textPaint.textSize = dp(23f)
+                textPaint.textSize = sp(23f)
                 textPaint.color = palette.text
                 canvas.drawText(emoji, x, y, textPaint)
             }
@@ -383,7 +384,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
     private fun drawPanelHeader(canvas: Canvas, palette: ThemePalette, title: String, action: String) {
         textPaint.textAlign = Paint.Align.LEFT
-        textPaint.textSize = dp(14f)
+        textPaint.textSize = sp(14f)
         textPaint.color = palette.text
         canvas.drawText(title, dp(14f), dp(29f), textPaint)
         textPaint.textAlign = Paint.Align.RIGHT
@@ -394,7 +395,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private fun drawCentered(canvas: Canvas, text: String, y: Float, color: Int, size: Float) {
         textPaint.color = color
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = dp(size)
+        textPaint.textSize = sp(size)
         canvas.drawText(text, width / 2f, y, textPaint)
     }
 
