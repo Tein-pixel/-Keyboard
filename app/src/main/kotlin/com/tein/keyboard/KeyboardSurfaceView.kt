@@ -188,7 +188,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
 
         if (symbolsMode) {
             rows.add(charRow("1234567890"))
-            rows.add(listOf("@", "#", "$", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
+            rows.add(listOf("@", "#", "\$", "%", "&", "-", "+", "(", ")").map { KeyboardKey(it) })
             rows.add(listOf("=", "/", ":", ";", "!", "?", "'", "*").map { KeyboardKey(it) })
         } else {
             rows.add(charRow("qwertyuiop"))
