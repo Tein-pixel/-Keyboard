@@ -10,6 +10,8 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private data class KeyboardKey(
     val label: String,
@@ -32,6 +34,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     private var emojiMode = false
     private var privacyMode = false
     private var clipboardItems: List<String> = emptyList()
+    private var clipboardScroll = 0
+    private var clipboardTouchStartY = 0f
+    private var clipboardScrollStart = 0
+    private var clipboardDragging = false
     private var pressedKey: KeyboardKey? = null
     private var pressScale = 1f
     private var pressAnimator: ValueAnimator? = null
@@ -84,12 +90,14 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         if (enabled) {
             clipboardMode = false
             clipboardItems = emptyList()
+            clipboardScroll = 0
         }
         invalidate()
     }
 
     fun setClipboardItems(items: List<String>) {
         clipboardItems = if (privacyMode) emptyList() else items
+        clipboardScroll = 0
         invalidate()
     }
 
@@ -347,7 +355,10 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         }
         val startY = dp(48f)
         val rowHeight = dp(43f)
-        clipboardItems.take(5).forEachIndexed { index, item ->
+        val visibleRows = visibleClipboardRows()
+        val maxScroll = (clipboardItems.size - visibleRows).coerceAtLeast(0)
+        clipboardScroll = clipboardScroll.coerceIn(0, maxScroll)
+        clipboardItems.drop(clipboardScroll).take(visibleRows).forEachIndexed { index, item ->
             val y = startY + index * rowHeight
             if (y + rowHeight < height) {
                 keyPaint.color = scaledAlpha(palette.key, 150)
@@ -423,23 +434,11 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         return result
     }
 
-    private fun dispatchHit(x: Float, y: Float) {
-        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
-        if (toolbarHeight > 0f && y < toolbarHeight) {
-            if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) && x < dp(48f)) {
-                onKeyAction?.invoke("CLIPBOARD", "")
-            } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
-                x >= dp(48f) && x < dp(96f)
-            ) {
-                onKeyAction?.invoke("EMOJI", "")
-            } else if (switcherAvailable && x >= width - dp(96f) && x <= width - dp(48f)) {
-                onKeyAction?.invoke("NEXT", "")
-            } else if (x > width - dp(48f)) {
-                onKeyAction?.invoke("SETTINGS", "")
-            }
-            return
-        }
+    private fun visibleClipboardRows(): Int =
+        ((height - dp(55f)) / dp(43f)).toInt().coerceAtLeast(1)
 
+    private fun dispatchHit(x: Float, y: Float) {
+        // Handle full-screen panels before the toolbar so their headers remain clickable.
         if (clipboardMode) {
             if (y < dp(43f)) {
                 if (x > width * 0.72f) {
@@ -449,7 +448,8 @@ class KeyboardSurfaceView(context: Context) : View(context) {
                 }
                 return
             }
-            val index = ((y - dp(48f)) / dp(43f)).toInt()
+            val row = ((y - dp(48f)) / dp(43f)).toInt()
+            val index = clipboardScroll + row
             clipboardItems.getOrNull(index)?.let {
                 onKeyAction?.invoke("PASTE", it)
                 closeClipboardPanel()
@@ -466,6 +466,22 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             val col = (x / (width / 8f)).toInt().coerceIn(0, 7)
             val row = ((y - dp(48f)) / dp(46f)).toInt()
             emojis.getOrNull(row * 8 + col)?.let { onKeyAction?.invoke("CHAR", it) }
+            return
+        }
+
+        val toolbarHeight = if (toolbarVisible()) dp(32f) else 0f
+        if (toolbarHeight > 0f && y < toolbarHeight) {
+            if (!privacyMode && prefBool(KeyboardPrefs.CLIPBOARD, false) && x < dp(48f)) {
+                onKeyAction?.invoke("CLIPBOARD", "")
+            } else if (!privacyMode && prefBool(KeyboardPrefs.EMOJI, false) &&
+                x >= dp(48f) && x < dp(96f)
+            ) {
+                onKeyAction?.invoke("EMOJI", "")
+            } else if (switcherAvailable && x >= width - dp(96f) && x <= width - dp(48f)) {
+                onKeyAction?.invoke("NEXT", "")
+            } else if (x > width - dp(48f)) {
+                onKeyAction?.invoke("SETTINGS", "")
+            }
             return
         }
 
@@ -501,19 +517,37 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                pressedKey = keyBounds().firstOrNull { it.second.contains(event.x, event.y) }?.first
+                clipboardTouchStartY = event.y
+                clipboardScrollStart = clipboardScroll
+                clipboardDragging = false
+                pressedKey = if (clipboardMode || emojiMode) null
+                    else keyBounds().firstOrNull { it.second.contains(event.x, event.y) }?.first
                 invalidate()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (clipboardMode && abs(event.y - clipboardTouchStartY) > dp(12f)) {
+                    clipboardDragging = true
+                    val rowsMoved = ((clipboardTouchStartY - event.y) / dp(30f)).roundToInt()
+                    val maxScroll = (clipboardItems.size - visibleClipboardRows()).coerceAtLeast(0)
+                    clipboardScroll = (clipboardScrollStart + rowsMoved).coerceIn(0, maxScroll)
+                    invalidate()
+                }
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                dispatchHit(event.x, event.y)
+                if (!clipboardDragging) {
+                    dispatchHit(event.x, event.y)
+                    animatePress()
+                    performClick()
+                }
+                clipboardDragging = false
                 pressedKey = null
-                animatePress()
                 invalidate()
-                performClick()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                clipboardDragging = false
                 pressedKey = null
                 invalidate()
                 return true
@@ -543,6 +577,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
     fun toggleClipboard(items: List<String>) {
         clipboardItems = if (privacyMode) emptyList() else items
         clipboardMode = !clipboardMode && !privacyMode
+        if (clipboardMode) clipboardScroll = 0
         emojiMode = false
         invalidate()
     }
