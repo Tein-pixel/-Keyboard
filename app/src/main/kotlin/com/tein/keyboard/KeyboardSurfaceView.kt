@@ -410,7 +410,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
         }
 
         val compactSmartbar = contentWidth < dp(340f)
-        val leftInset = if (!showToolbar) dp(12f) else dp(if (compactSmartbar) 86f else 104f)
+        val leftInset = if (!showToolbar) dp(12f) else dp(if (compactSmartbar) 100f else 104f)
         val rightInset = if (!showToolbar) dp(12f) else dp(if (switcherAvailable) {
             if (compactSmartbar) 88f else 104f
         } else {
@@ -783,7 +783,7 @@ class KeyboardSurfaceView(context: Context) : View(context) {
             val contentRight = contentLeft + contentWidth
             val showToolbar = toolbarVisible()
             val compactSmartbar = contentWidth < dp(340f)
-            val leftInset = if (!showToolbar) dp(12f) else dp(if (compactSmartbar) 86f else 104f)
+            val leftInset = if (!showToolbar) dp(12f) else dp(if (compactSmartbar) 100f else 104f)
             val rightInset = if (!showToolbar) dp(12f) else dp(if (switcherAvailable) {
                 if (compactSmartbar) 88f else 104f
             } else {
