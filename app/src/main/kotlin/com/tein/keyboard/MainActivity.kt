@@ -95,7 +95,7 @@ class MainActivity : Activity() {
         addDivider(appearance)
         addSliderRow(appearance, "Tinggi keyboard", KeyboardPrefs.HEIGHT, 190, 330, 248, " dp")
         addDivider(appearance)
-        addSliderRow(appearance, "Transparansi", KeyboardPrefs.TRANSPARENCY, 0, 85, 0, "%")
+        addSliderRow(appearance, "Transparansi", KeyboardPrefs.TRANSPARENCY, 0, 90, 0, "%")
         addDivider(appearance)
         addSliderRow(appearance, "Ukuran teks tombol", KeyboardPrefs.TEXT_SIZE, 12, 24, 18, " sp")
         addDivider(appearance)
