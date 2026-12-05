@@ -59,7 +59,7 @@ object SuggestionEngine {
         "becuase" to "because",
         "definately" to "definitely",
         "freind" to "friend",
-        " teh" to " the",
+        "teh" to "the",
         "thier" to "their",
         "todya" to "today",
         "wich" to "which",
